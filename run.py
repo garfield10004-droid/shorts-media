@@ -4,7 +4,7 @@ from pipeline import research, script as scr, coupang, render, upload
 
 DISCLOSURE = "이 영상은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다."
 ap = argparse.ArgumentParser(); ap.add_argument("--dry", action="store_true")
-ap.add_argument("--no-upload", action="store_true"); ap.add_argument("--silent", action="store_true")
+ap.add_argument("--no-upload", action="store_true"); ap.add_argument("--slot", type=int, default=0, help="1~3 하루 3편 중 몇 번째 (0=기존 1편 모드)"); ap.add_argument("--silent", action="store_true")
 a = ap.parse_args()
 
 stamp = dt.datetime.now().strftime("%Y-%m-%d_%H%M")
@@ -14,8 +14,11 @@ vid = out / f"{stamp}.mp4"
 if a.dry:  # 키 없이 렌더만 점검
     s = json.loads(pathlib.Path("data/sample_script.json").read_text())
 else:
-    trends = research.collect()
-    s = scr.generate(trends)
+    if a.slot:
+        from pipeline import analyze
+        s = scr.generate_from_template(analyze.load_or_build(research.collect_daily), a.slot)
+    else:
+        s = scr.generate(research.collect())
 link, pname = coupang.product_link(s["product_keyword"])
 (out / f"{stamp}.json").write_text(json.dumps(s, ensure_ascii=False, indent=1))
 render.build(s, vid, silent=a.silent or a.dry)

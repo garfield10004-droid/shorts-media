@@ -28,6 +28,32 @@ def _compact(trends):
     return "\n".join(out)
 
 
+KINDS = {  # 슬롯별 구성: 1 생활 에피소드 / 2 애니 풍 오리지널 / 3 해설형(원본 영상 미사용)
+    1: ("life", "life_angle", "일상 용품 하나와 자연스럽게 연결되는 공감 에피소드"),
+    2: ("anime", "anime_angle", "애니 같은 분위기의 완전 오리지널 짧은 이야기(기존 작품·캐릭터 사용 금지)"),
+    3: ("react", "life_angle", "화제 소재를 해설하듯 풀어주는 설명형(남의 영상 클립은 쓰지 않음)"),
+}
+
+
+def generate_from_template(tpl, slot):
+    """형식 틀(tpl)과 슬롯(1~3)으로 오리지널 대본 생성. trends 입력 대신 분석된 틀을 쓴다."""
+    kind, key, desc = KINDS[slot]
+    ctx = json.dumps({k: tpl.get(k) for k in ("hook_patterns", "themes", "title_style", "caption_style", key)},
+                     ensure_ascii=False)
+    rules = PROMPT.split("규칙:")[1].split("JSON만 출력")[0]
+    schema = "JSON만 출력" + PROMPT.split("JSON만 출력")[1].split("트렌드:")[0]
+    prompt = (f"너는 한국어 유튜브 쇼츠 작가다. 아래는 어제 인기 영상을 분석한 형식 틀이다. "
+              f"이 틀의 후킹·소재·톤을 따라 '{desc}'을(를) 완전 오리지널로 써라.\n규칙:{rules}\n{schema}\n틀:\n{ctx}")
+    import anthropic
+    msg = anthropic.Anthropic().messages.create(
+        model=os.getenv("CLAUDE_MODEL", "claude-sonnet-5-5"), max_tokens=2000,
+        messages=[{"role": "user", "content": prompt}])
+    data = json.loads(re.search(r"\{.*\}", msg.content[0].text, re.S).group(0))
+    assert 4 <= len(data["scenes"]) <= 9, "장면 수 이상"
+    data["kind"] = kind
+    return data
+
+
 def generate(trends):
     import anthropic
     client = anthropic.Anthropic()

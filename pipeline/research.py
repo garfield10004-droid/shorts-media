@@ -46,6 +46,27 @@ def top_since(days, n=25):
     return sorted(_stats(ids), key=lambda x: -x["views"]) if ids else []
 
 
+def search_top(q, days=1, n=5):
+    """전날 올라온 쇼츠(짧은 영상) 중 검색어 q의 조회수 상위 n개."""
+    after = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    r = requests.get(f"{API}/search", params={
+        "part": "id", "type": "video", "order": "viewCount", "publishedAfter": after,
+        "videoDuration": "short", "q": q, "maxResults": 25, "key": _key()}, timeout=30)
+    r.raise_for_status()
+    ids = [i["id"]["videoId"] for i in r.json().get("items", [])]
+    return sorted(_stats(ids), key=lambda x: -x["views"])[:n] if ids else []
+
+
+def collect_daily():
+    """애니 쇼츠 상위 5 + 화제성 일반 영상 상위 5 (전날 기준)."""
+    data = {"date": dt.date.today().isoformat(), "region": REGION,
+            "anime": search_top("애니 #shorts") or search_top("anime #shorts"),
+            "general": most_popular(5)}
+    p = pathlib.Path("data/trends"); p.mkdir(parents=True, exist_ok=True)
+    (p / f"{data['date']}.json").write_text(json.dumps(data, ensure_ascii=False, indent=1))
+    return data
+
+
 def collect():
     data = {"date": dt.date.today().isoformat(), "region": REGION,
             "today": most_popular(), "yesterday": top_since(1), "week": top_since(7)}
