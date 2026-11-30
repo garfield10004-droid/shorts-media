@@ -25,7 +25,7 @@ def _compact(d):
 def build(trends):
     import anthropic
     msg = anthropic.Anthropic().messages.create(
-        model=os.getenv("CLAUDE_MODEL", "claude-sonnet-5-5"), max_tokens=1500,
+        model=os.getenv("CLAUDE_MODEL", "claude-sonnet-5-5"), max_tokens=4000,
         messages=[{"role": "user", "content": PROMPT + _compact(trends).replace("\\\\n", "\\n")}])
     from pipeline.jsonutil import extract
     tpl = extract(msg)

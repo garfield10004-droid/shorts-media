@@ -46,7 +46,7 @@ def generate_from_template(tpl, slot):
               f"이 틀의 후킹·소재·톤을 따라 '{desc}'을(를) 완전 오리지널로 써라.\n규칙:{rules}\n{schema}\n틀:\n{ctx}")
     import anthropic
     msg = anthropic.Anthropic().messages.create(
-        model=os.getenv("CLAUDE_MODEL", "claude-sonnet-5-5"), max_tokens=2000,
+        model=os.getenv("CLAUDE_MODEL", "claude-sonnet-5-5"), max_tokens=4000,
         messages=[{"role": "user", "content": prompt}])
     from pipeline.jsonutil import extract
     data = extract(msg)
@@ -59,7 +59,7 @@ def generate(trends):
     import anthropic
     client = anthropic.Anthropic()
     msg = client.messages.create(
-        model=os.getenv("CLAUDE_MODEL", "claude-sonnet-5-5"), max_tokens=2000,
+        model=os.getenv("CLAUDE_MODEL", "claude-sonnet-5-5"), max_tokens=4000,
         messages=[{"role": "user", "content": PROMPT + _compact(trends)}])
     text = msg.content[0].text
     m = re.search(r"\{.*\}", text, re.S)
