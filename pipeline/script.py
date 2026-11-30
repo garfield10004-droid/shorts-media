@@ -35,24 +35,43 @@ KINDS = {  # 슬롯별 구성: 1 생활 에피소드 / 2 애니 풍 오리지널
 }
 
 
+RULES = """- 완전 오리지널. 원본 영상의 대본/장면/캐릭터/고유명사/실존 인물은 쓰지 마라. 과장·허위 효능, '최고', '1위', 의학적 주장 금지.
+- 구조: 훅 → 상황 → 점점 커지는 문제 → 반전 → 한 줄 공감 결론. 총 낭독 30~45초, 장면 6~8개.
+- 첫 장면은 3초 안에 멈추게 만든다: 결과부터 던지는 문장, 충격적인 질문, 의외의 사실 중 하나. 평범한 인사·설명으로 시작 금지.
+- narration: 장면당 구어체 한 문장(25자 이내). 군더더기, 접속사 나열 금지. 문장마다 새 정보나 감정 변화가 있어야 한다.
+- caption: 화면에 크게 뜨는 핵심 단어/짧은 구절(12자 이내). narration을 그대로 복사하지 말고 핵심만.
+- visual: 그 장면에 어울리는 실제 촬영 영상을 찾을 영어 검색어 2~3단어. 눈에 보이는 구체적 사물·행동만(예: messy kitchen, cat window, rain street). 추상어(feeling, idea) 금지.
+- 마지막 장면에서만 일상 용품 하나를 가볍게 언급하고 '설명란에 링크 남겨둘게요' 정도로 끝낸다. 광고처럼 들리면 안 된다."""
+
+SCHEMA = ('{"topic":"참고한 주제","title":"쇼츠 제목(40자 이내, 호기심 유발, #Shorts 제외)",'
+          '"scenes":[{"narration":"낭독문","caption":"화면 자막","visual":"english stock search"}],'
+          '"product_keyword":"쿠팡에서 검색할 제품 키워드","hashtags":["#...","#..."]}')
+
+
+def _ask(prompt, max_tokens=6000):
+    import anthropic
+    from pipeline.jsonutil import extract
+    msg = anthropic.Anthropic().messages.create(
+        model=os.getenv("CLAUDE_MODEL", "claude-sonnet-5-5"), max_tokens=max_tokens,
+        messages=[{"role": "user", "content": prompt}])
+    return extract(msg)
+
+
 def generate_from_template(tpl, slot):
-    """형식 틀(tpl)과 슬롯(1~3)으로 오리지널 대본 생성. trends 입력 대신 분석된 틀을 쓴다."""
+    """형식 틀 → 후보 3개 작성 → 가장 강한 것 선택·다듬기 (훅과 반전 품질 편차를 줄임)."""
     kind, key, desc = KINDS[slot]
     ctx = json.dumps({k: tpl.get(k) for k in ("hook_patterns", "themes", "title_style", "caption_style", key)},
                      ensure_ascii=False)
-    rules = PROMPT.split("규칙:")[1].split("JSON만 출력")[0]
-    schema = "JSON만 출력" + PROMPT.split("JSON만 출력")[1].split("트렌드:")[0]
-    prompt = (f"너는 한국어 유튜브 쇼츠 작가다. 아래는 어제 인기 영상을 분석한 형식 틀이다. "
-              f"이 틀의 후킹·소재·톤을 따라 '{desc}'을(를) 완전 오리지널로 써라.\n규칙:{rules}\n{schema}\n틀:\n{ctx}")
-    import anthropic
-    msg = anthropic.Anthropic().messages.create(
-        model=os.getenv("CLAUDE_MODEL", "claude-sonnet-5-5"), max_tokens=4000,
-        messages=[{"role": "user", "content": prompt}])
-    from pipeline.jsonutil import extract
-    data = extract(msg)
-    assert 4 <= len(data["scenes"]) <= 9, "장면 수 이상"
-    data["kind"] = kind
-    return data
+    cands = _ask(f"너는 한국어 유튜브 쇼츠 작가다. 어제 인기 영상을 분석한 형식 틀의 후킹·소재·톤을 따라 \'{desc}\'을(를) "
+                 f"서로 다른 아이디어로 3개 써라.\n규칙:\n{RULES}\n"
+                 f'JSON만 출력: {{"candidates":[{SCHEMA},{SCHEMA},{SCHEMA}]}}\n틀:\n{ctx}')
+    pool = cands.get("candidates") or [cands]
+    best = _ask("아래 쇼츠 대본 후보 중 첫 3초 훅과 반전이 가장 강한 하나를 골라, 약한 문장과 군더더기를 고쳐 최종본으로 다듬어라. "
+                f"규칙을 그대로 지켜라.\n규칙:\n{RULES}\nJSON만 출력(후보 래퍼 없이 하나): {SCHEMA}\n후보:\n"
+                + json.dumps(pool, ensure_ascii=False))
+    assert 4 <= len(best["scenes"]) <= 9, "장면 수 이상"
+    best["kind"] = kind
+    return best
 
 
 def generate(trends):

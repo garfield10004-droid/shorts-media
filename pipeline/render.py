@@ -1,6 +1,7 @@
 """장면별 이미지(자막 카드) + TTS 음성 → 1080x1920 세로 영상."""
 import asyncio, glob, pathlib, random, subprocess
 from PIL import Image, ImageDraw, ImageFont
+from pipeline import pexels
 
 W, H = 1080, 1920
 VOICE = "ko-KR-SunHiNeural"
@@ -49,6 +50,22 @@ def card(text, idx, path, total):
     img.save(path)
 
 
+def caption_png(text, idx, total, path):
+    """스톡 영상 위에 얹는 투명 자막: 노란 큰 글자 + 두꺼운 검은 테두리, 하단 1/3, 상단 진행 바."""
+    img = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(img)
+    font = _font(112)
+    lines = _wrap(d, text, font, W - 140)
+    lh = 150; y0 = int(H * 0.62) - lh * len(lines) // 2
+    for i, ln in enumerate(lines):
+        w = d.textlength(ln, font=font); x = (W - w) / 2; y = y0 + i * lh
+        d.text((x + 5, y + 8), ln, font=font, fill=(0, 0, 0, 170), stroke_width=12, stroke_fill=(0, 0, 0, 170))
+        d.text((x, y), ln, font=font, fill=(255, 226, 0, 255), stroke_width=12, stroke_fill=(0, 0, 0, 255))
+    bar = int((W - 160) * (idx + 1) / total)
+    d.rounded_rectangle((80, 110, W - 80, 124), 7, fill=(255, 255, 255, 70))
+    d.rounded_rectangle((80, 110, 80 + bar, 124), 7, fill=(255, 226, 0, 255))
+    img.save(path)
+
+
 async def _tts(text, path):
     import edge_tts
     await edge_tts.Communicate(text, VOICE, rate="+8%").save(str(path))
@@ -66,19 +83,29 @@ def _run(*a):
 
 def build(script, out_path, silent=False):
     work = pathlib.Path(out_path).with_suffix(""); work.mkdir(parents=True, exist_ok=True)
-    clips, n = [], len(script["scenes"])
+    clips, n, used = [], len(script["scenes"]), set()
     for i, sc in enumerate(script["scenes"]):
         png, aud, clip = work / f"{i}.png", work / f"{i}.mp3", work / f"{i}.mp4"
-        card(sc["caption"], i, png, n)
+        card(sc["caption"], i, png, n)  # 스톡 실패 시 대체용
         if silent:
             _run("-f", "lavfi", "-i", "anullsrc=r=24000:cl=mono", "-t", 4, aud)
         else:
             asyncio.run(_tts(sc["narration"], aud))
         d = _dur(aud) + 0.25
         frames = int(d * 30)
-        _run("-loop", 1, "-i", png, "-i", aud, "-t", d, "-shortest",
-             "-vf", f"zoompan=z='1+0.0006*on':d={frames}:s={W}x{H}:fps=30,format=yuv420p",
-             "-c:v", "libx264", "-preset", "veryfast", "-c:a", "aac", "-ar", 44100, "-ac", 2, clip)
+        enc = ["-c:v", "libx264", "-preset", "veryfast", "-r", 30, "-video_track_timescale", 15360,
+               "-c:a", "aac", "-ar", 44100, "-ac", 2]
+        stock = pexels.fetch(sc.get("visual"), work / f"{i}_stock.mp4", used)
+        if stock:
+            cap = work / f"{i}_cap.png"; caption_png(sc["caption"], i, n, cap)
+            _run("-stream_loop", -1, "-i", stock, "-loop", 1, "-i", cap, "-i", aud, "-t", d,
+                 "-filter_complex",
+                 f"[0:v]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},fps=30,"
+                 f"eq=brightness=-0.10:saturation=1.1[v];[v][1:v]overlay=0:0,format=yuv420p[o]",
+                 "-map", "[o]", "-map", "2:a", "-shortest", *enc, clip)
+        else:
+            _run("-loop", 1, "-i", png, "-i", aud, "-t", d, "-shortest",
+                 "-vf", f"zoompan=z='1+0.0006*on':d={frames}:s={W}x{H}:fps=30,format=yuv420p", *enc, clip)
         clips.append(clip)
     lst = work / "list.txt"
     lst.write_text("".join(f"file '{c.resolve()}'\n" for c in clips))
