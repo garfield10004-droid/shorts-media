@@ -7,6 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       slot: { description: "1~3 (비우면 시각으로 자동 결정)", required: false }
+      no_upload: { description: "true면 업로드 없이 영상만 만들어 보관", required: false }
 permissions:
   contents: write
 jobs:
@@ -40,7 +41,17 @@ jobs:
           if [ -z "$SLOT" ]; then
             case "$(date -u +%H)" in 03|04) SLOT=1;; 09|10) SLOT=2;; *) SLOT=3;; esac
           fi
-          python run.py --slot "$SLOT"
+          EXTRA=""
+          if [ "${{ github.event.inputs.no_upload }}" = "true" ]; then EXTRA="--no-upload"; fi
+          python run.py --slot "$SLOT" $EXTRA
+      - name: 결과 영상 보관
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shorts-out
+          path: out/*.mp4
+          retention-days: 3
+          if-no-files-found: ignore
       - name: 분석 결과 저장
         if: always()
         run: |
