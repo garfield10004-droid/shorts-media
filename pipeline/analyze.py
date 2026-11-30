@@ -27,7 +27,8 @@ def build(trends):
     msg = anthropic.Anthropic().messages.create(
         model=os.getenv("CLAUDE_MODEL", "claude-sonnet-5-5"), max_tokens=1500,
         messages=[{"role": "user", "content": PROMPT + _compact(trends).replace("\\\\n", "\\n")}])
-    tpl = json.loads(re.search(r"\{.*\}", msg.content[0].text, re.S).group(0))
+    from pipeline.jsonutil import extract
+    tpl = extract(msg)
     tpl["date"] = trends["date"]
     p = pathlib.Path("data/templates"); p.mkdir(parents=True, exist_ok=True)
     (p / f"{tpl['date']}.json").write_text(json.dumps(tpl, ensure_ascii=False, indent=1))

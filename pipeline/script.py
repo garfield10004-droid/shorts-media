@@ -48,7 +48,8 @@ def generate_from_template(tpl, slot):
     msg = anthropic.Anthropic().messages.create(
         model=os.getenv("CLAUDE_MODEL", "claude-sonnet-5-5"), max_tokens=2000,
         messages=[{"role": "user", "content": prompt}])
-    data = json.loads(re.search(r"\{.*\}", msg.content[0].text, re.S).group(0))
+    from pipeline.jsonutil import extract
+    data = extract(msg)
     assert 4 <= len(data["scenes"]) <= 9, "장면 수 이상"
     data["kind"] = kind
     return data
