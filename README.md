@@ -4,7 +4,7 @@
 1. YouTube 인기/어제/주간 조회수 상위 영상 조사 (`pipeline/research.py`)
 2. Claude가 **오리지널** 에피소드 대본 작성 — 원본을 베끼지 않고 주제·분위기만 참고 (`pipeline/script.py`)
 3. 쿠팡 파트너스 API로 에피소드 연관 상품 링크 생성 (`pipeline/coupang.py`)
-4. 한국어 TTS + **웹툰 그림 컷**(실사 사진·영상 없음) → 1080x1920 세로 영상 (`pipeline/comic.py`)
+4. 한국어 TTS + **반실사 웹툰 일러스트 컷**(실사 사진·영상 없음, 카툰 필터는 `COMIC_TOON=on`) → 1080x1920 세로 영상 (`pipeline/comic.py`)
    - 장면마다 AI 일러스트 1컷 + 말풍선 + 내레이션 박스 + 의성어, 웹툰 스크롤 전환, 충격 장면은 집중선
    - 그림 생성: 기본 무료 pollinations(45초에 1장), `GEMINI_API_KEY` 시크릿이 있으면 Gemini 사용
    - 실사 스톡 영상 방식이 필요하면 `--style stock` (`pipeline/render.py`)

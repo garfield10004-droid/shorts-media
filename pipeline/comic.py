@@ -17,12 +17,12 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageEnhance
 from pipeline.illust import W, H, FPS, ease_back
 from pipeline.meme import tts, _dur, build_audio
 
-# 화풍 지시는 프롬프트 맨 앞에 둬야 실사풍으로 새지 않는다
-ART_HEAD = "flat vector cartoon illustration, webtoon comic panel"
-ART_TAIL = ("chibi cartoon proportions, big expressive eyes, exaggerated comedic expression, thick black outlines, "
-            "simple flat colors, sticker art style, NOT a photo, no text, no letters, no speech bubble, no watermark")
-# 무료 모델은 만화 선화가 약해서 색 단순화 + 외곽선 필터로 그림 느낌을 확실히 낸다 (Gemini는 기본 끔)
-TOON = os.getenv("COMIC_TOON", "auto")
+# 화풍: 반실사 웹툰 일러스트(실사 느낌의 그림). 화풍 지시는 프롬프트 맨 앞에 둔다
+ART_HEAD = "semi-realistic korean webtoon manhwa illustration, soft digital painting"
+ART_TAIL = ("detailed beautiful anime-realistic art, cinematic soft lighting, expressive emotion, vertical composition, "
+            "no text, no letters, no speech bubble, no watermark")
+# COMIC_TOON=on 이면 색 단순화 + 굵은 외곽선 만화 필터(카툰 느낌). 기본은 끔(반실사 그대로)
+TOON = os.getenv("COMIC_TOON", "off")
 FONT = "/usr/share/fonts/truetype/nanum/NanumSquareRoundB.ttf"
 FONT_X = "/usr/share/fonts/truetype/nanum/NanumSquareB.ttf"
 INK = (22, 18, 28)
