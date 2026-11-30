@@ -1,0 +1,7 @@
+clips/*
+permissions/proof/*
+output/
+__pycache__/
+*.pyc
+!clips/.gitkeep
+!permissions/proof/.gitkeep

@@ -1,0 +1,13 @@
+{
+  "siteName": "쇼츠 에피소드",
+  "workerBase": "https://shorts-go.YOUR-SUBDOMAIN.workers.dev",
+  "disclosure": "이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.",
+  "episodes": [
+    {
+      "slug": "sample-1",
+      "title": "샘플 에피소드 제목",
+      "summary": "영상에 나온 이야기와 관련된 제품을 소개합니다.",
+      "coupang": "https://link.coupang.com/a/REPLACE_ME"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+Hi {creator_handle}!
+I run a pet shorts channel called {my_channel}.
+
+Your video ({video_url}) is absolutely adorable, and I wanted to ask:
+would you be okay with us using a short part of it (about 3-4 seconds) in one of our Shorts?
+
+- We will always credit you as "{credit_text}" on screen and in the description.
+- Happy to tag your account as well.
+- We'll take it down right away if you ever ask.
+
+Just so you know upfront: our channel participates in an affiliate program (Coupang Partners),
+so the description may contain product links.
+
+If you're okay with it, sending the original file would help us keep the quality high.
+Thank you so much for reading!

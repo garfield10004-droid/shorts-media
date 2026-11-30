@@ -1,0 +1,16 @@
+# 채널 기본 설정 — 처음 한 번만 채워주세요.
+my_channel: "@내채널이름"
+
+# 쿠팡 파트너스 필수 고지 문구 (링크를 거는 모든 곳에 들어갑니다)
+coupang_disclosure: "이 게시물은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다."
+
+# 한글 폰트 경로. 비워두면 자동으로 찾습니다.
+# 예) Windows: C:/Windows/Fonts/malgunbd.ttf
+#     macOS:   /System/Library/Fonts/AppleSDGothicNeo.ttc
+font: ""
+
+# 기본 해시태그 (에피소드별 해시태그 뒤에 붙습니다)
+default_hashtags: ["#고양이", "#집사", "#냥스타그램", "#catsoftiktok"]
+
+# 허락 요청 후 며칠 지나면 '재요청 대상'으로 볼지
+followup_days: 7
