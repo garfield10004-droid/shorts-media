@@ -37,8 +37,9 @@ def _pixabay(query, dest, used):
         return None
     try:
         r = requests.get("https://pixabay.com/api/videos/", timeout=30, params={
-            "key": key, "q": query, "video_type": "film", "per_page": 20, "safesearch": "true"})
-        r.raise_for_status()
+            "key": key, "q": query, "per_page": 20, "safesearch": "true"})
+        if not r.ok:
+            raise RuntimeError(f"HTTP {r.status_code} {r.text[:200]!r}")
         vert, wide = [], []
         for h in r.json().get("hits", []):
             if h["id"] in used or h.get("duration", 0) < 3:

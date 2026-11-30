@@ -44,6 +44,11 @@ jobs:
           EXTRA=""
           if [ "${{ github.event.inputs.no_upload }}" = "true" ]; then EXTRA="--no-upload"; fi
           python run.py --slot "$SLOT" $EXTRA
+      - name: 미리보기 이미지
+        if: always()
+        run: |
+          V=$(ls -t out/*.mp4 2>/dev/null | head -1)
+          if [ -n "$V" ]; then mkdir -p data/preview; ffmpeg -y -loglevel error -i "$V" -vf "fps=1/4,scale=270:480,tile=4x2" -frames:v 1 data/preview/latest.jpg; fi
       - name: 결과 영상 보관
         if: always()
         uses: actions/upload-artifact@v4
