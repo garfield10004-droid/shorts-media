@@ -60,7 +60,7 @@ def _pixabay(query, dest, used):
         import re
         raw = os.getenv("PIXABAY_API_KEY", "")
         print(f"pixabay 실패({query}): {e} | 키 길이={len(raw)} 공백/줄바꿈포함={raw != raw.strip()} "
-              f"형식(숫자-영숫자)={bool(re.fullmatch(r'\\d+-[0-9a-f]+', raw.strip()))}")
+              f"패턴={re.sub(r'[a-z]', 'a', re.sub(r'[A-Z]', 'A', re.sub(r'[0-9]', '9', raw.strip())))} 형식(숫자-영숫자)={bool(re.fullmatch(r'\\d+-[0-9a-f]+', raw.strip()))}")
         return None
 
 
