@@ -49,6 +49,23 @@ SCHEMA = ('{"topic":"참고한 주제","title":"쇼츠 제목(40자 이내, 호�
           '"product_keyword":"쿠팡에서 검색할 제품 키워드","hashtags":["#...","#..."]}')
 
 
+# 웹툰(그림) 모드: 실사 영상 대신 장면마다 웹툰 컷을 그린다
+COMIC_RULES = "\n".join(l for l in RULES.splitlines() if not l.startswith("- visual")) + """
+- 영상은 실사 사진·영상 없이 웹툰 컷 그림으로만 만든다. 모든 장면을 한 명의 주인공 중심으로 그릴 수 있게 써라.
+- character: 주인공 외형을 영어로 고정 묘사(나이대, 머리 모양, 옷, 특징 1개). 실존 인물·기존 만화 캐릭터 금지.
+- image: 그 장면 컷을 그릴 영어 설명 1문장. 주인공은 the main character 로 부르고, 표정·동작·장소·구도(close-up, wide shot)를 구체적으로. 글자·말풍선은 넣지 마라.
+- bubble: 주인공이 컷 안에서 하는 짧은 대사(10자 이내). 필요 없으면 빈 문자열. 낭독문을 그대로 복사하지 마라.
+- sfx: 만화 의성어·의태어(쾅!, 두둥, 헉, 스윽 등 4자 이내). 극적인 장면 1~3개에만, 나머지는 빈 문자열.
+- caption: 내레이션 박스 글자(14자 이내). 가장 중요한 단어 하나를 [대괄호]로 감싼다.
+- fx: zoom, pan, shake 중 하나. 반전·충격 장면만 shake."""
+
+COMIC_SCHEMA = ('{"topic":"참고한 주제","title":"쇼츠 제목(40자 이내, 호기심 유발, #Shorts 제외)",'
+                '"character":"main character appearance in english",'
+                '"scenes":[{"narration":"낭독문","caption":"내레이션 박스","bubble":"대사","sfx":"의성어",'
+                '"image":"english panel description","fx":"zoom"}],'
+                '"product_keyword":"쿠팡에서 검색할 제품 키워드","hashtags":["#...","#..."]}')
+
+
 def _ask(prompt, max_tokens=6000, tries=3):
     import anthropic
     from pipeline.jsonutil import extract
@@ -64,9 +81,10 @@ def _ask(prompt, max_tokens=6000, tries=3):
                 raise
 
 
-def generate_from_template(tpl, slot):
+def generate_from_template(tpl, slot, style="stock"):
     """형식 틀 → 후보 3개 작성 → 가장 강한 것 선택·다듬기 (훅과 반전 품질 편차를 줄임)."""
     kind, key, desc = KINDS[slot]
+    RULES, SCHEMA = (COMIC_RULES, COMIC_SCHEMA) if style == "comic" else (globals()["RULES"], globals()["SCHEMA"])
     ctx = json.dumps({k: tpl.get(k) for k in ("hook_patterns", "themes", "title_style", "caption_style", key)},
                      ensure_ascii=False)
     cands = _ask(f"너는 한국어 유튜브 쇼츠 작가다. 어제 인기 영상을 분석한 형식 틀의 후킹·소재·톤을 따라 \'{desc}\'을(를) "

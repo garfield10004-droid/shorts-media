@@ -47,9 +47,9 @@ def _gemini(prompt, w, h, seed):
 PROVIDERS = {"pollinations": _pollinations, "gemini": _gemini}
 
 
-def generate(prompt, out_dir, w=720, h=1280, seed=7, provider=None):
+def generate(prompt, out_dir, w=720, h=1280, seed=7, provider=None, style=STYLE):
     provider = provider or os.getenv("IMAGE_PROVIDER", "pollinations")
-    full = f"{prompt}, {STYLE}"
+    full = f"{prompt}, {style}" if style else prompt
     key = hashlib.sha1(f"{provider}|{full}|{w}x{h}|{seed}".encode()).hexdigest()[:12]
     path = pathlib.Path(out_dir) / f"{key}.jpg"
     path.parent.mkdir(parents=True, exist_ok=True)

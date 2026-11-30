@@ -4,7 +4,10 @@
 1. YouTube 인기/어제/주간 조회수 상위 영상 조사 (`pipeline/research.py`)
 2. Claude가 **오리지널** 에피소드 대본 작성 — 원본을 베끼지 않고 주제·분위기만 참고 (`pipeline/script.py`)
 3. 쿠팡 파트너스 API로 에피소드 연관 상품 링크 생성 (`pipeline/coupang.py`)
-4. 한국어 TTS + 자막 카드 → 1080x1920 세로 영상 (`pipeline/render.py`)
+4. 한국어 TTS + **웹툰 그림 컷**(실사 사진·영상 없음) → 1080x1920 세로 영상 (`pipeline/comic.py`)
+   - 장면마다 AI 일러스트 1컷 + 말풍선 + 내레이션 박스 + 의성어, 웹툰 스크롤 전환, 충격 장면은 집중선
+   - 그림 생성: 기본 무료 pollinations(45초에 1장), `GEMINI_API_KEY` 시크릿이 있으면 Gemini 사용
+   - 실사 스톡 영상 방식이 필요하면 `--style stock` (`pipeline/render.py`)
 5. YouTube Shorts / TikTok / Instagram Reels 업로드 (`pipeline/upload.py`)
 
 설명란에는 쿠팡 파트너스 **대가성 문구**가 자동 삽입됩니다.
@@ -23,4 +26,5 @@
 GitHub Actions의 스케줄은 **기본 브랜치**에서만 동작하므로 이 브랜치를 main에 머지해야 합니다.
 
 ## 로컬 점검
-`python run.py --dry` (키 없이 샘플 대본 → 무음 영상 렌더)
+`python run.py --dry` (키 없이 웹툰 샘플 대본 `data/comic_sample.json` → 무음 영상 렌더)
+`python -m pipeline.comic data/comic_sample.json out/test.mp4` (웹툰 샘플, TTS 포함)
