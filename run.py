@@ -30,7 +30,10 @@ if a.dry or a.no_upload:
     print(desc); sys.exit()
 
 tags = [h.lstrip("#") for h in s["hashtags"]]
-print("YouTube :", upload.youtube(vid, s["title"], desc, tags))
+try:
+    print("YouTube :", upload.youtube(vid, s["title"], desc, tags))
+except Exception as e:  # 한 플랫폼 실패가 나머지를 막지 않게
+    print("YouTube : 실패 -", e)
 print("TikTok  :", upload.tiktok(vid, s["title"] + " " + " ".join(s["hashtags"])))
 # 인스타 Reels는 공개 URL 필요 → videos/ 에 push(GitHub Pages) 후 그 URL 사용
 import os, time
