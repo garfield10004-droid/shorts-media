@@ -4,11 +4,10 @@ import os, pathlib, random, requests
 API = "https://api.pexels.com/videos/search"
 
 
-def fetch(query, dest, used=None):
+def _pexels(query, dest, used):
     key = os.getenv("PEXELS_API_KEY", "").strip()
     if not key or not query:
         return None
-    used = used if used is not None else set()
     try:
         r = requests.get(API, headers={"Authorization": key}, timeout=30, params={
             "query": query, "orientation": "portrait", "size": "medium", "per_page": 15})
@@ -30,3 +29,38 @@ def fetch(query, dest, used=None):
     except Exception as e:  # 스톡 실패는 그라데이션 카드로 대체
         print(f"pexels 실패({query}): {e}")
         return None
+
+
+def _pixabay(query, dest, used):
+    key = os.getenv("PIXABAY_API_KEY", "").strip()
+    if not key or not query:
+        return None
+    try:
+        r = requests.get("https://pixabay.com/api/videos/", timeout=30, params={
+            "key": key, "q": query, "video_type": "film", "per_page": 20, "safesearch": "true"})
+        r.raise_for_status()
+        vert, wide = [], []
+        for h in r.json().get("hits", []):
+            if h["id"] in used or h.get("duration", 0) < 3:
+                continue
+            for size in ("large", "medium"):  # 해상도 높은 것 우선, 없으면 medium
+                v = h.get("videos", {}).get(size) or {}
+                if v.get("url") and v.get("height", 0) >= 720:
+                    (vert if v["height"] > v["width"] else wide).append((h["id"], v["url"]))
+                    break
+        pool = vert or wide  # 세로 영상 우선, 없으면 가로를 가운데 크롭
+        if not pool:
+            return None
+        vid, link = random.choice(pool[:6])
+        used.add(vid)
+        pathlib.Path(dest).write_bytes(requests.get(link, timeout=120).content)
+        return pathlib.Path(dest)
+    except Exception as e:
+        print(f"pixabay 실패({query}): {e}")
+        return None
+
+
+def fetch(query, dest, used=None):
+    """Pexels → Pixabay 순서로 시도. 키가 없거나 결과가 없으면 None(그라데이션 카드로 대체)."""
+    used = used if used is not None else set()
+    return _pexels(query, dest, used) or _pixabay(query, dest, used)
