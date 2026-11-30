@@ -6,10 +6,13 @@ def youtube(path, title, desc, tags):
     need = ("YT_CLIENT_ID", "YT_CLIENT_SECRET", "YT_REFRESH_TOKEN")
     if not all(os.getenv(k) for k in need):
         return "skip(no creds)"
-    tok = requests.post("https://oauth2.googleapis.com/token", data={
-        "client_id": os.environ["YT_CLIENT_ID"], "client_secret": os.environ["YT_CLIENT_SECRET"],
-        "refresh_token": os.environ["YT_REFRESH_TOKEN"], "grant_type": "refresh_token"},
-        timeout=30).json()["access_token"]
+    j = requests.post("https://oauth2.googleapis.com/token", data={
+        "client_id": os.environ["YT_CLIENT_ID"].strip(), "client_secret": os.environ["YT_CLIENT_SECRET"].strip(),
+        "refresh_token": os.environ["YT_REFRESH_TOKEN"].strip(), "grant_type": "refresh_token"},
+        timeout=30).json()
+    if "access_token" not in j:
+        raise RuntimeError(f"토큰 갱신 실패: {j.get('error')} / {j.get('error_description')}")
+    tok = j["access_token"]
     meta = {"snippet": {"title": (title + " #Shorts")[:100], "description": desc,
                         "tags": tags[:15], "categoryId": "22"},
             "status": {"privacyStatus": os.getenv("YT_PRIVACY", "public"),
@@ -17,7 +20,8 @@ def youtube(path, title, desc, tags):
     h = {"Authorization": f"Bearer {tok}", "Content-Type": "application/json"}
     r = requests.post("https://www.googleapis.com/upload/youtube/v3/videos"
                       "?uploadType=resumable&part=snippet,status", json=meta, headers=h, timeout=60)
-    r.raise_for_status()
+    if not r.ok:
+        raise RuntimeError(f"업로드 시작 실패 {r.status_code}: {r.text[:400]}")
     up = requests.put(r.headers["Location"], data=pathlib.Path(path).read_bytes(),
                       headers={"Content-Type": "video/mp4"}, timeout=600)
     up.raise_for_status()
