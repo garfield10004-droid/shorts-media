@@ -16,7 +16,17 @@ if a.dry:  # 키 없이 렌더만 점검
 else:
     if a.slot:
         from pipeline import analyze
-        s = scr.generate_from_template(analyze.load_or_build(research.collect_daily), a.slot)
+        tpl = analyze.load_or_build(research.collect_daily)
+        s = None
+        if a.slot == 2:  # 허락받은 클립이 3개 이상이면 그걸로, 아니면 스톡으로
+            from pipeline import pool
+            clips = pool.usable()
+            if clips:
+                try:
+                    s = scr.generate_from_pool(tpl, clips)
+                except Exception as e:
+                    print("허락 클립 에피소드 실패, 스톡으로 대체:", e)
+        s = s or scr.generate_from_template(tpl, a.slot)
     else:
         s = scr.generate(research.collect())
 link, pname = coupang.product_link(s["product_keyword"])
@@ -25,6 +35,7 @@ render.build(s, vid, silent=a.silent or a.dry)
 print("영상:", vid)
 
 desc = (f"{s['title']}\n\n▶ 에피소드에 나온 제품: {pname}\n{link}\n\n{DISCLOSURE}\n\n"
+        + (f"영상 출처(허락받음): {', '.join(s['credits'])}\n\n" if s.get("credits") else "")
         + " ".join(s["hashtags"]) + " #Shorts")
 if a.dry or a.no_upload:
     print(desc); sys.exit()

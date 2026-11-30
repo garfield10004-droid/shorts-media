@@ -50,7 +50,7 @@ def card(text, idx, path, total):
     img.save(path)
 
 
-def caption_png(text, idx, total, path):
+def caption_png(text, idx, total, path, credit=""):
     """스톡 영상 위에 얹는 투명 자막: 노란 큰 글자 + 두꺼운 검은 테두리, 하단 1/3, 상단 진행 바."""
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(img)
     font = _font(112)
@@ -60,6 +60,10 @@ def caption_png(text, idx, total, path):
         w = d.textlength(ln, font=font); x = (W - w) / 2; y = y0 + i * lh
         d.text((x + 5, y + 8), ln, font=font, fill=(0, 0, 0, 170), stroke_width=12, stroke_fill=(0, 0, 0, 170))
         d.text((x, y), ln, font=font, fill=(255, 226, 0, 255), stroke_width=12, stroke_fill=(0, 0, 0, 255))
+    if credit:  # 허락받은 클립의 원작자 출처 표기(화면 하단)
+        cf = _font(46); ct = f"출처: {credit}"
+        d.text(((W - d.textlength(ct, font=cf)) / 2, H - 230), ct, font=cf, fill=(255, 255, 255, 255),
+               stroke_width=6, stroke_fill=(0, 0, 0, 255))
     bar = int((W - 160) * (idx + 1) / total)
     d.rounded_rectangle((80, 110, W - 80, 124), 7, fill=(255, 255, 255, 70))
     d.rounded_rectangle((80, 110, 80 + bar, 124), 7, fill=(255, 226, 0, 255))
@@ -95,9 +99,9 @@ def build(script, out_path, silent=False):
         frames = int(d * 30)
         enc = ["-c:v", "libx264", "-preset", "veryfast", "-r", 30, "-video_track_timescale", 15360,
                "-c:a", "aac", "-ar", 44100, "-ac", 2]
-        stock = pexels.fetch(sc.get("visual"), work / f"{i}_stock.mp4", used)
+        stock = sc.get("clip") or pexels.fetch(sc.get("visual"), work / f"{i}_stock.mp4", used)
         if stock:
-            cap = work / f"{i}_cap.png"; caption_png(sc["caption"], i, n, cap)
+            cap = work / f"{i}_cap.png"; caption_png(sc["caption"], i, n, cap, sc.get("credit", ""))
             _run("-stream_loop", -1, "-i", stock, "-loop", 1, "-i", cap, "-i", aud, "-t", d,
                  "-filter_complex",
                  f"[0:v]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},fps=30,"

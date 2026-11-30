@@ -81,6 +81,30 @@ def generate_from_template(tpl, slot):
     return best
 
 
+POOL_SCHEMA = ('{"topic":"주제","title":"쇼츠 제목(40자 이내, 호기심 유발, #Shorts 제외)",'
+               '"scenes":[{"clip_id":"카탈로그의 id","narration":"낭독문","caption":"화면 자막"}],'
+               '"product_keyword":"쿠팡에서 검색할 제품 키워드","hashtags":["#...","#..."]}')
+
+
+def generate_from_pool(tpl, clips):
+    """허락받은 클립 카탈로그(notes=클립 내용)로 대본 작성. 클립 내용에 없는 장면은 지어내지 않는다."""
+    ctx = json.dumps({k: tpl.get(k) for k in ("hook_patterns", "title_style", "caption_style", "life_angle")},
+                     ensure_ascii=False)
+    catalog = "\n".join(f"- {c['id']}: {c['notes']}" for c in clips)
+    rules = "\n".join(l for l in RULES.splitlines() if not l.startswith("- visual"))
+    data = _ask("너는 한국어 유튜브 쇼츠 작가다. 아래 '클립 카탈로그'의 영상만 사용해 짧은 에피소드를 만든다. "
+                "각 장면은 카탈로그 클립 하나에 대응하며 3~6개 클립을 고른다(같은 클립 반복 금지). "
+                "클립 설명에 없는 내용을 화면에서 벌어진 일처럼 말하지 마라. 장면 순서는 훅 → 전개 → 반전.\n"
+                f"규칙:\n{rules}\nJSON만 출력: {POOL_SCHEMA}\n형식 틀:\n{ctx}\n클립 카탈로그:\n{catalog}")
+    by = {c["id"]: c for c in clips}
+    assert 3 <= len(data["scenes"]) <= 6 and all(s["clip_id"] in by for s in data["scenes"]), "클립 선택 이상"
+    for s in data["scenes"]:
+        s["clip"] = str(by[s["clip_id"]]["file"]); s["credit"] = by[s["clip_id"]]["credit"]
+    data["credits"] = sorted({by[s["clip_id"]]["credit"] for s in data["scenes"] if by[s["clip_id"]]["credit"]})
+    data["kind"] = "pool"
+    return data
+
+
 def generate(trends):
     import anthropic
     client = anthropic.Anthropic()
