@@ -41,6 +41,7 @@ RULES = """- 완전 오리지널. 원본 영상의 대본/장면/캐릭터/고�
 - narration: 장면당 구어체 한 문장(25자 이내). 군더더기, 접속사 나열 금지. 문장마다 새 정보나 감정 변화가 있어야 한다.
 - caption: 화면에 크게 뜨는 핵심 단어/짧은 구절(12자 이내). narration을 그대로 복사하지 말고 핵심만.
 - visual: 그 장면에 어울리는 실제 촬영 영상을 찾을 영어 검색어 2~3단어. 눈에 보이는 구체적 사물·행동만(예: messy kitchen, cat window, rain street). 추상어(feeling, idea) 금지.
+- 모든 문자열 값 안에 큰따옴표(")와 역슬래시를 쓰지 마라. 인용은 작은따옴표 또는 꺾쇠를 써라.
 - 마지막 장면에서만 일상 용품 하나를 가볍게 언급하고 '설명란에 링크 남겨둘게요' 정도로 끝낸다. 광고처럼 들리면 안 된다."""
 
 SCHEMA = ('{"topic":"참고한 주제","title":"쇼츠 제목(40자 이내, 호기심 유발, #Shorts 제외)",'
@@ -48,13 +49,19 @@ SCHEMA = ('{"topic":"참고한 주제","title":"쇼츠 제목(40자 이내, 호�
           '"product_keyword":"쿠팡에서 검색할 제품 키워드","hashtags":["#...","#..."]}')
 
 
-def _ask(prompt, max_tokens=6000):
+def _ask(prompt, max_tokens=6000, tries=3):
     import anthropic
     from pipeline.jsonutil import extract
-    msg = anthropic.Anthropic().messages.create(
-        model=os.getenv("CLAUDE_MODEL", "claude-sonnet-5-5"), max_tokens=max_tokens,
-        messages=[{"role": "user", "content": prompt}])
-    return extract(msg)
+    for n in range(tries):
+        msg = anthropic.Anthropic().messages.create(
+            model=os.getenv("CLAUDE_MODEL", "claude-sonnet-5-5"), max_tokens=max_tokens,
+            messages=[{"role": "user", "content": prompt}])
+        try:
+            return extract(msg)
+        except RuntimeError as e:  # 깨진 JSON이면 다시 요청
+            print(f"JSON 재시도 {n + 1}/{tries}: {str(e)[:200]}")
+            if n == tries - 1:
+                raise
 
 
 def generate_from_template(tpl, slot):
