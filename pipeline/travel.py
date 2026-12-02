@@ -28,6 +28,12 @@ def _id(item):
     return stable_id(item["id"]) if str(item.get("id", "")).startswith("http") else (item.get("id") or item["name"])
 
 
+def good_name(name):
+    """상품 모음·설명에 그대로 보여도 무엇인지 알 수 있는 이름인지."""
+    n = re.sub(r"\s", "", name or "")
+    return len(n) >= 4 and not any(w in n for w in ("배정", "체크인시", "객실선택", "옵션"))
+
+
 def refill(search):
     """대기열이 비면 키워드를 돌려가며 쿠팡 검색 결과로 채운다. search(keyword)->[{name,price,url}]"""
     kws = _load(KEYWORDS, [])
@@ -35,6 +41,8 @@ def refill(search):
     random.shuffle(kws)
     for kw in kws:
         for r in search(kw):
+            if not good_name(r.get("name", "")):
+                continue  # 숙박 상품은 이름 대신 옵션("체크인시 배정")만 오는 경우가 있어 건너뜀
             item = {"id": stable_id(r["url"], r.get("product_id")), "name": r["name"], "price": r.get("price"), "keyword": kw,
                     "link": r["url"], "partner": "coupang", "points": [], "image": r.get("image")}
             if _id(item) not in done:

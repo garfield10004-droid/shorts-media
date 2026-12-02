@@ -36,3 +36,13 @@ def test_stable_id_ignores_changing_trace_params(tmp_path, monkeypatch):
     assert travel.stable_id("https://link.coupang.com/a/xyz", product_id=99) == "coupang:99"
     setup(tmp_path, monkeypatch, [], done=["coupang:250598764"])
     assert travel.next_item(lambda kw: [{"name": "같은 상품", "url": b}]) is None
+
+
+def test_refill_skips_option_only_names(tmp_path, monkeypatch):
+    from pipeline import travel
+    monkeypatch.setattr(travel, "KEYWORDS", tmp_path / "k.json"); (tmp_path / "k.json").write_text('["제주 호텔"]')
+    monkeypatch.setattr(travel, "DONE", tmp_path / "d.json")
+    res = [{"name": "체크인시 배정", "url": "https://x/?itemId=1"},
+           {"name": "제주 오션뷰 호텔 디럭스 더블 1박", "url": "https://x/?itemId=2"}]
+    got = travel.refill(lambda kw: res)
+    assert got and got[0]["name"].startswith("제주")
