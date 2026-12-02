@@ -56,3 +56,33 @@ def test_instagram_extract_and_rank():
 def test_rank_by_comments():
     items = [{"id": "a", "views": 9, "comments": 1}, {"id": "b", "views": 1, "comments": 5}]
     assert collect.rank_videos(items, 1, by_comments=True)[0]["id"] == "b"
+
+
+META = {"title": "제목", "description": "설명", "tags": ["#a", "#b"], "disclosure": "광고"}
+
+
+def test_build_text_forces_disclosure():
+    from shorts import upload
+    assert "광고" in upload.build_text(META) and upload.build_text(META).count("광고") == 1
+    assert upload.build_text(META, 5) == upload.build_text(META)[:5]
+
+
+def test_yt_snippet_adds_shorts_tag():
+    from shorts import upload
+    sn = upload.yt_snippet(META)
+    assert sn["snippet"]["title"].endswith("#Shorts") and sn["snippet"]["tags"] == ["a", "b"]
+
+
+def test_tiktok_chunks_and_private_default(monkeypatch):
+    from shorts import upload
+    monkeypatch.delenv("TIKTOK_PRIVACY", raising=False)
+    b = upload.tiktok_init_body(META, 25 * 1024 * 1024)
+    assert b["source_info"]["total_chunk_count"] == 3 and b["post_info"]["privacy_level"] == "SELF_ONLY"
+
+
+def test_upload_all_isolates_failures(monkeypatch):
+    from shorts import upload
+    monkeypatch.setitem(upload.UPLOADERS, "youtube", lambda v, m: {"platform": "youtube", "id": "x"})
+    monkeypatch.setitem(upload.UPLOADERS, "tiktok", lambda v, m: 1 / 0)
+    r = upload.upload_all("v.mp4", META, ["tiktok", "youtube"])
+    assert "error" in r[0] and r[1]["id"] == "x"

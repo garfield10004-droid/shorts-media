@@ -2,7 +2,7 @@
 import argparse
 import datetime as dt
 import json
-from . import collect, config, instagram, plan, render, tracker
+from . import collect, config, instagram, plan, render, tracker, upload
 
 
 def load_channel():
@@ -39,7 +39,14 @@ def run(args):
             print("plan ->", folder / "plan.json")
             continue
         video = render.render(pl, folder / "work", folder / "final.mp4")
-        tracker.mark_done(ref["id"], {"date": day, "video": str(video), "title": pl["title"]})
+        info = {"date": day, "video": str(video), "title": pl["title"]}
+        if args.upload:
+            info["uploads"] = upload.upload_all(video, meta, args.upload.split(","))
+            (folder / "uploads.json").write_text(json.dumps(info["uploads"], ensure_ascii=False, indent=2),
+                                                 encoding="utf-8")
+            for u in info["uploads"]:
+                print("upload ->", u)
+        tracker.mark_done(ref["id"], info)
         print("video ->", video)
 
 
@@ -47,8 +54,11 @@ def main(argv=None):
     import sys
     if (argv or sys.argv[1:])[:1] == ["ig-login"]:
         return instagram.login()
+    if (argv or sys.argv[1:])[:1] == ["yt-auth"]:
+        return upload.yt_auth()
     ap = argparse.ArgumentParser(prog="shorts")
     ap.add_argument("--ig", action="store_true", help="channel.json 의 ig_accounts 릴스 수집(댓글 많은 순)")
+    ap.add_argument("--upload", help="쉼표 구분: youtube,instagram,tiktok")
     ap.add_argument("--show-browser", action="store_true")
     ap.add_argument("--refs", help="수동 레퍼런스 CSV (없으면 YouTube API 로 전날 상위 수집)")
     ap.add_argument("--top", type=int, default=5)

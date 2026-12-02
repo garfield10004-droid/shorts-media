@@ -21,4 +21,10 @@
 
 `data/channel.json` 으로 니치·제품·판매링크 지정. 이미 만든 레퍼런스는 `data/state.json` 으로 건너뜀.
 `.github/workflows/daily.yml` 이 매일 07:00(KST) 자동 실행 (Secrets: YOUTUBE_API_KEY, GEMINI_API_KEY).
-업로드(YouTube/IG/TikTok)는 `metadata.json` 까지 생성하며 직접 업로드 단계는 아직 없음.
+## 업로드 자동화
+    python -m shorts --limit 2 --upload youtube,instagram,tiktok
+- YouTube: Google Cloud 에서 YouTube Data API 켜고 'Desktop' OAuth 클라이언트 생성 -> `YT_CLIENT_ID/YT_CLIENT_SECRET` 설정 ->
+  `python -m shorts yt-auth` 로 `YT_REFRESH_TOKEN` 발급. 심사 전 프로젝트는 업로드가 비공개로 잠김, 업로드 1건=1600 쿼터(일 10,000 -> 약 6편).
+- Instagram: 프로/크리에이터 계정 + Meta 앱, `IG_USER_ID`, `IG_ACCESS_TOKEN`(instagram_content_publish). 릴스 게시는 하루 한도 있음.
+- TikTok: Content Posting API 앱 필요. 심사 전에는 `SELF_ONLY`(나만 보기)로만 게시됨 (`TIKTOK_PRIVACY` 로 변경, 심사 통과 후).
+- 한 플랫폼이 실패해도 나머지는 계속 진행, 결과는 `output/날짜/ID/uploads.json`. 모든 게시글에 `광고` 표기 자동 포함.
