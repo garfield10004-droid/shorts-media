@@ -18,10 +18,10 @@ def _load(p, default):
 
 def stable_id(url="", product_id=None):
     """검색마다 바뀌는 traceid 등을 빼고 상품 고유 번호로 식별."""
-    if product_id:
-        return f"coupang:{product_id}"
     m = re.search(r"[?&]itemId=(\d+)", url or "") or re.search(r"/products/(\d+)", url or "")
-    return f"coupang:{m.group(1)}" if m else url
+    if m:
+        return f"coupang:{m.group(1)}"
+    return f"coupang:{product_id}" if product_id else url
 
 
 def _id(item):
