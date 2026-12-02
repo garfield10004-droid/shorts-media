@@ -64,7 +64,7 @@ print("영상:", vid)
 from pipeline import shop
 shop_url = shop.site_url()
 desc = (f"{s['title']}\n\n▶ 에피소드에 나온 제품: {pname}\n{link}\n"
-        + (f"▶ 영상 속 상품 모음(프로필 링크): {shop_url}\n" if shop_url else "") + f"\n{DISCLOSURE}\n\n"
+        + (f"▶ 여행·생활 상품 모음(프로필 링크): {shop_url}\n" if shop_url else "") + f"\n{DISCLOSURE}\n\n"
         + (f"영상 출처(허락받음): {', '.join(s['credits'])}\n\n" if s.get("credits") else "")
         + " ".join(s["hashtags"]) + " #Shorts")
 if a.dry or a.no_upload:
