@@ -18,7 +18,10 @@ if a.travel:
     from pipeline import travel
     item = {"name": "샘플 여행 상품", "link": "", "partner": "coupang"} if a.dry else travel.next_item(coupang.search)
     if not item:
-        print("여행 상품 없음: data/travel_queue.json 이 비었고 쿠팡 검색으로도 못 찾음"); sys.exit(0)
+        why = ("COUPANG_ACCESS_KEY/SECRET_KEY 시크릿이 없어 쿠팡 검색을 건너뜀" if not os.getenv("COUPANG_ACCESS_KEY")
+               else "쿠팡 검색 결과가 없음")
+        print(f"::error::여행 상품 없음: data/travel_queue.json 이 비었고 {why}. 대기열에 상품을 넣거나 쿠팡 키를 등록하세요.")
+        sys.exit(1)
     a.style = "comic"
 
 if a.dry:  # 키 없이 렌더만 점검
