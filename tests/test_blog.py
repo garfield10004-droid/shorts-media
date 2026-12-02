@@ -23,3 +23,16 @@ def test_write_post_ok_and_sanitized():
     body = "<h2>소제목</h2><p>" + "가" * 700 + "</p><script>x</script>"
     post = blog.write_post(["a"], lambda p: {"title": "새 글", "html": body, "labels": ["여행"]})
     assert "<script" not in post["html"] and post["title"] == "새 글"
+
+
+def test_check_reports_google_reason():
+    import pytest
+
+    class R:
+        status_code = 403
+        text = ""
+        def json(self):
+            return {"error": {"status": "PERMISSION_DENIED", "message": "no access", "errors": [{"reason": "forbidden"}]}}
+    with pytest.raises(RuntimeError) as e:
+        blog.check(R(), "글 목록 조회")
+    assert "PERMISSION_DENIED" in str(e.value) and "forbidden" in str(e.value)

@@ -31,14 +31,29 @@ def token():
     return j["access_token"]
 
 
+def check(r, what):
+    """HTTP 오류면 구글이 알려 주는 이유(본문)를 함께 보여 준다."""
+    if r.status_code >= 400:
+        try:
+            msg = r.json()["error"]
+            detail = f'{msg.get("status")} / {msg.get("message")} / {[e.get("reason") for e in msg.get("errors", [])]}'
+        except Exception:
+            detail = r.text[:300]
+        raise RuntimeError(f"{what} 실패 HTTP {r.status_code}: {detail}")
+
+
 def existing_titles(blog_id, tok, limit=200):
     titles, page = [], None
+    statuses = ["live", "draft"]
     while len(titles) < limit:
-        p = {"maxResults": 50, "fields": "items(title),nextPageToken", "status": ["live", "draft"]}
+        p = {"maxResults": 50, "fields": "items(title),nextPageToken", "status": statuses}
         if page:
             p["pageToken"] = page
         r = requests.get(f"{API}/{blog_id}/posts", params=p, headers={"Authorization": f"Bearer {tok}"}, timeout=30)
-        r.raise_for_status()
+        if r.status_code == 403 and statuses != ["live"] and not page:
+            statuses = ["live"]  # 초안 조회 권한이 없으면 공개 글만으로 중복 확인
+            continue
+        check(r, "글 목록 조회")
         j = r.json()
         titles += [i["title"] for i in j.get("items", [])]
         page = j.get("nextPageToken")
@@ -81,7 +96,7 @@ def publish(blog_id, tok, post, draft=False):
             "labels": post.get("labels", [])[:5]}
     r = requests.post(f"{API}/{blog_id}/posts", params={"isDraft": str(draft).lower()},
                       headers={"Authorization": f"Bearer {tok}"}, json=body, timeout=60)
-    r.raise_for_status()
+    check(r, "글 발행")
     return r.json().get("url", "(draft)")
 
 
