@@ -22,4 +22,7 @@ jobs:
           BLOG_CLIENT_ID: ${{ secrets.BLOG_CLIENT_ID }}
           BLOG_CLIENT_SECRET: ${{ secrets.BLOG_CLIENT_SECRET }}
           BLOG_REFRESH_TOKEN: ${{ secrets.BLOG_REFRESH_TOKEN }}
+          TIKTOK_CLIENT_KEY: ${{ secrets.TIKTOK_CLIENT_KEY }}
+          TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}
+          TIKTOK_REFRESH_TOKEN: ${{ secrets.TIKTOK_REFRESH_TOKEN }}
         run: python -m pipeline.checktokens

@@ -23,8 +23,21 @@ def check(prefix):
     return f"{prefix}: {mark} {tail} 권한={', '.join(scopes) or '(없음)'}", ok
 
 
+def check_tiktok():
+    ck, cs, rt = (os.getenv(f"TIKTOK_{k}", "").strip() for k in ("CLIENT_KEY", "CLIENT_SECRET", "REFRESH_TOKEN"))
+    if not (ck and cs and rt):
+        return "TIKTOK: 시크릿 없음(건너뜀)", True  # 선택 기능이라 실패로 치지 않음
+    j = requests.post("https://open.tiktokapis.com/v2/oauth/token/", data={
+        "client_key": ck, "client_secret": cs, "grant_type": "refresh_token", "refresh_token": rt},
+        headers={"Content-Type": "application/x-www-form-urlencoded"}, timeout=30).json()
+    if "access_token" not in j:
+        return f"TIKTOK: ❌ 토큰 갱신 실패: {j.get('error')} / {j.get('error_description')}", False
+    ok = "video.publish" in (j.get("scope") or "") or "video.upload" in (j.get("scope") or "")
+    return f"TIKTOK: {'✅' if ok else '❌ 업로드 권한 없음'} 권한={j.get('scope')}", ok
+
+
 if __name__ == "__main__":
-    results = [check(p) for p in ("YT", "BLOG")]
+    results = [check(p) for p in ("YT", "BLOG")] + [check_tiktok()]
     for line, _ in results:
         print(line)
     same = os.getenv("YT_CLIENT_ID", "").strip() == os.getenv("BLOG_CLIENT_ID", "").strip()

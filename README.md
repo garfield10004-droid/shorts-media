@@ -18,7 +18,8 @@
 | `ANTHROPIC_API_KEY` | 대본 생성 | 실행 불가(필수) |
 | `YOUTUBE_API_KEY` | 트렌드 조사 | 실행 불가(필수) |
 | `YT_CLIENT_ID` `YT_CLIENT_SECRET` `YT_REFRESH_TOKEN` | 유튜브 업로드 | 유튜브만 건너뜀 |
-| `TIKTOK_ACCESS_TOKEN` | 틱톡 업로드 (앱 심사 전엔 비공개 업로드) | 틱톡만 건너뜀 |
+| `TIKTOK_CLIENT_KEY` / `TIKTOK_CLIENT_SECRET` / `TIKTOK_REFRESH_TOKEN` | 틱톡 업로드(토큰 자동 갱신, 발급은 `python -m pipeline.tiktok_auth`). 앱 심사 전엔 비공개(SELF_ONLY)로만 올라감. 공개는 변수 `TIKTOK_PRIVACY=PUBLIC_TO_EVERYONE` | 틱톡만 건너뜀 |
+| `TIKTOK_ACCESS_TOKEN` | (임시용) 24시간짜리 토큰 직접 지정 | 위 3종이 있으면 무시 |
 | `IG_USER_ID` `IG_ACCESS_TOKEN` | 인스타 릴스 (비즈니스 계정) | 인스타만 건너뜀 |
 | `COUPANG_ACCESS_KEY` `COUPANG_SECRET_KEY` | 상품 검색·링크 | `COUPANG_FALLBACK_URL` 사용 |
 

@@ -28,19 +28,37 @@ def youtube(path, title, desc, tags):
     return "https://youtube.com/shorts/" + up.json()["id"]
 
 
+TT_API = "https://open.tiktokapis.com"
+
+
+def tiktok_token():
+    """액세스 토큰(24시간 수명)을 refresh token 으로 매번 새로 받는다. 없으면 None.
+    TIKTOK_ACCESS_TOKEN 만 있으면 그걸 그대로 쓴다(수동·임시용)."""
+    ck, cs, rt = (os.getenv(k, "").strip() for k in ("TIKTOK_CLIENT_KEY", "TIKTOK_CLIENT_SECRET", "TIKTOK_REFRESH_TOKEN"))
+    if ck and cs and rt:
+        j = requests.post(f"{TT_API}/v2/oauth/token/", data={
+            "client_key": ck, "client_secret": cs, "grant_type": "refresh_token", "refresh_token": rt},
+            headers={"Content-Type": "application/x-www-form-urlencoded"}, timeout=30).json()
+        if "access_token" not in j:
+            raise RuntimeError(f"틱톡 토큰 갱신 실패: {j.get('error')} / {j.get('error_description')}")
+        return j["access_token"]
+    return os.getenv("TIKTOK_ACCESS_TOKEN", "").strip() or None
+
+
 def tiktok(path, caption):
-    tok = os.getenv("TIKTOK_ACCESS_TOKEN")
+    tok = tiktok_token()
     if not tok:
         return "skip(no creds)"
     data = pathlib.Path(path).read_bytes()
     h = {"Authorization": f"Bearer {tok}", "Content-Type": "application/json; charset=UTF-8"}
-    init = requests.post("https://open.tiktokapis.com/v2/post/publish/video/init/", headers=h, json={
-        "post_info": {"title": caption[:150],
-                      "privacy_level": os.getenv("TIKTOK_PRIVACY", "SELF_ONLY")},  # 앱 심사 통과 후 PUBLIC_TO_EVERYONE
+    init = requests.post(f"{TT_API}/v2/post/publish/video/init/", headers=h, json={
+        "post_info": {"title": caption[:2200],
+                      "privacy_level": os.getenv("TIKTOK_PRIVACY") or "SELF_ONLY"},  # 앱 심사 통과 후 PUBLIC_TO_EVERYONE
         "source_info": {"source": "FILE_UPLOAD", "video_size": len(data),
                         "chunk_size": len(data), "total_chunk_count": 1}}, timeout=60).json()
-    url = init["data"]["upload_url"]
-    requests.put(url, data=data, headers={
+    if (init.get("error") or {}).get("code", "ok") != "ok":
+        raise RuntimeError(f"틱톡 업로드 시작 실패: {init['error'].get('code')} / {init['error'].get('message')}")
+    requests.put(init["data"]["upload_url"], data=data, headers={
         "Content-Type": "video/mp4",
         "Content-Range": f"bytes 0-{len(data)-1}/{len(data)}"}, timeout=600).raise_for_status()
     return "tiktok publish_id=" + init["data"]["publish_id"]

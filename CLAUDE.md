@@ -30,6 +30,7 @@
 - 업로드가 한 곳도 안 되면 exit 1(빨간 X)이고 상품은 완료 처리하지 않는다 — 이 동작 유지.
 
 ## 남은 일
-- TikTok·Instagram 업로드 연결(시크릿 미설정).
+- TikTok: 코드·워크플로 연결 완료(refresh token 자동 갱신, `pipeline/tiktok_auth.py`). 시크릿 `TIKTOK_CLIENT_KEY/SECRET/REFRESH_TOKEN` 등록 + 앱 심사 통과 후 변수 `TIKTOK_PRIVACY=PUBLIC_TO_EVERYONE` 필요.
+- Instagram 업로드 연결(시크릿 미설정).
 - 블로그 `BLOG_DRAFT=true` 해제 여부, `YT_PRIVACY` 공개 설정은 사용자 결정.
 - 채널에 신발·여행·웹툰이 섞여 있음 → 장기 성장 관점에서 분리 검토.
