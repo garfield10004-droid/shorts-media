@@ -1,0 +1,16 @@
+# 영상 봇 설정
+language: ko
+voice: ko-KR-SunHiNeural        # edge-tts 한국어 음성 (남성: ko-KR-InJoonNeural)
+model: claude-sonnet-5-5        # 대본 생성 모델
+width: 1080
+height: 1920
+fps: 30
+font_candidates:
+  - /usr/share/fonts/truetype/nanum/NanumGothicBold.ttf
+  - /usr/share/fonts/truetype/wqy/wqy-zenhei.ttc
+  - /usr/share/fonts/opentype/unifont/unifont_jp.otf
+privacy: private                # private / unlisted / public (검수 후 public 으로 변경)
+category_id: "19"               # 19 = 여행/이벤트, 22 = 사람/블로그
+disclosure: "이 영상은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다."
+output_dir: out
+state_file: state.json
