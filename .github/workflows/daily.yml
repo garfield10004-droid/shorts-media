@@ -1,23 +1,70 @@
 name: daily-shorts
 on:
-  schedule: [{cron: "0 22 * * *"}]   # 매일 07:00 KST
+  schedule:
+    - cron: "0 3 * * *"   # 12:00 KST  슬롯1 생활 에피소드
+    - cron: "0 9 * * *"   # 18:00 KST  슬롯2 애니 풍 오리지널
+    - cron: "0 12 * * *"  # 21:00 KST  슬롯3 해설형
   workflow_dispatch:
+    inputs:
+      slot: { description: "1~3 (비우면 시각으로 자동 결정)", required: false }
+      no_upload: { description: "true면 업로드 없이 영상만 만들어 보관", required: false }
+      style: { description: "comic(웹툰 그림, 기본) 또는 stock(실사 스톡)", required: false }
+permissions:
+  contents: write
 jobs:
   make:
     runs-on: ubuntu-latest
+    timeout-minutes: 45   # 무료 그림 생성은 45초에 1장
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
-        with: {python-version: "3.12"}
-      - run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-nanum
+        with: { python-version: "3.12" }
+      - run: sudo apt-get -o Acquire::Retries=5 update && sudo apt-get -o Acquire::Retries=5 install -y --fix-missing ffmpeg fonts-nanum
       - run: pip install -r requirements.txt
-      - run: python -m shorts
+      - name: 제작 + 업로드
         env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          TIKTOK_ACCESS_TOKEN: ${{ secrets.TIKTOK_ACCESS_TOKEN }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          CLIPS_REPO: ${{ secrets.CLIPS_REPO }}
+          CLIPS_REPO_TOKEN: ${{ secrets.CLIPS_REPO_TOKEN }}
+          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+          COUPANG_ACCESS_KEY: ${{ secrets.COUPANG_ACCESS_KEY }}
+          COUPANG_SECRET_KEY: ${{ secrets.COUPANG_SECRET_KEY }}
+          COUPANG_FALLBACK_URL: ${{ secrets.COUPANG_FALLBACK_URL }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-      - uses: actions/upload-artifact@v4
-        with: {name: shorts, path: output/}
-      - name: 체크 상태 저장
+          IMAGE_PROVIDER: ${{ secrets.GEMINI_API_KEY != '' && 'gemini' || 'pollinations' }}
+          SHORTS_STYLE: ${{ github.event.inputs.style || 'comic' }}
+          PUBLIC_VIDEO_BASE: https://${{ github.repository_owner }}.github.io/shorts-media/videos
         run: |
-          git config user.name bot && git config user.email bot@users.noreply.github.com
-          git add data && git commit -m "update state" || true && git push || true
+          SLOT="${{ github.event.inputs.slot }}"
+          if [ -z "$SLOT" ]; then
+            case "$(date -u +%H)" in 03|04) SLOT=1;; 09|10) SLOT=2;; *) SLOT=3;; esac
+          fi
+          EXTRA=""
+          if [ "${{ github.event.inputs.no_upload }}" = "true" ]; then EXTRA="--no-upload"; fi
+          python run.py --slot "$SLOT" $EXTRA
+      - name: 미리보기 이미지
+        if: always()
+        run: |
+          V=$(ls -t out/*.mp4 2>/dev/null | head -1)
+          if [ -n "$V" ]; then mkdir -p data/preview; ffmpeg -y -loglevel error -i "$V" -vf "fps=1/4,scale=270:480,tile=4x2" -frames:v 1 data/preview/latest.jpg; fi
+      - name: 결과 영상 보관
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shorts-out
+          path: out/*.mp4
+          retention-days: 3
+          if-no-files-found: ignore
+      - name: 분석 결과 저장
+        if: always()
+        run: |
+          git config user.name shorts-bot; git config user.email bot@users.noreply.github.com
+          git add data && git commit -m "data $(date -u +%F)" && git push || true

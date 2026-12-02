@@ -1,0 +1,70 @@
+"""하루 1편 자동 제작·업로드.  python run.py [--dry] [--no-upload]"""
+import argparse, datetime as dt, json, os, pathlib, subprocess, sys
+from pipeline import research, script as scr, coupang, render, upload
+
+DISCLOSURE = "이 영상은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다."
+ap = argparse.ArgumentParser(); ap.add_argument("--dry", action="store_true")
+ap.add_argument("--no-upload", action="store_true"); ap.add_argument("--slot", type=int, default=0, help="1~3 하루 3편 중 몇 번째 (0=기존 1편 모드)"); ap.add_argument("--silent", action="store_true")
+ap.add_argument("--style", default=os.getenv("SHORTS_STYLE", "comic"), choices=["comic", "stock"],
+                help="comic=웹툰 그림 컷(기본, 실사 없음) / stock=실사 스톡 영상")
+a = ap.parse_args()
+
+stamp = dt.datetime.now().strftime("%Y-%m-%d_%H%M")
+out = pathlib.Path("out"); out.mkdir(exist_ok=True)
+vid = out / f"{stamp}.mp4"
+
+if a.dry:  # 키 없이 렌더만 점검
+    s = json.loads(pathlib.Path("data/comic_sample.json" if a.style == "comic" else "data/sample_script.json").read_text())
+else:
+    if a.style == "comic" and not a.slot:
+        a.slot = 1  # 웹툰 모드는 형식 틀 기반 대본만 지원
+    if a.slot:
+        from pipeline import analyze
+        tpl = analyze.load_or_build(research.collect_daily)
+        s = None
+        if a.slot == 2 and a.style == "stock":  # 허락받은 클립이 3개 이상이면 그걸로, 아니면 스톡으로
+            from pipeline import pool
+            clips = pool.usable()
+            if clips:
+                try:
+                    s = scr.generate_from_pool(tpl, clips)
+                except Exception as e:
+                    print("허락 클립 에피소드 실패, 스톡으로 대체:", e)
+        s = s or scr.generate_from_template(tpl, a.slot, a.style)
+    else:
+        s = scr.generate(research.collect())
+link, pname = coupang.product_link(s["product_keyword"])
+(out / f"{stamp}.json").write_text(json.dumps(s, ensure_ascii=False, indent=1))
+if a.style == "comic":
+    from pipeline import comic
+    s.setdefault("ep", stamp[5:10].replace("-", "."))
+    comic.build(s, vid, use_tts=not (a.silent or a.dry))
+else:
+    render.build(s, vid, silent=a.silent or a.dry)
+print("영상:", vid)
+
+desc = (f"{s['title']}\n\n▶ 에피소드에 나온 제품: {pname}\n{link}\n\n{DISCLOSURE}\n\n"
+        + (f"영상 출처(허락받음): {', '.join(s['credits'])}\n\n" if s.get("credits") else "")
+        + " ".join(s["hashtags"]) + " #Shorts")
+if a.dry or a.no_upload:
+    print(desc); sys.exit()
+
+tags = [h.lstrip("#") for h in s["hashtags"]]
+try:
+    print("YouTube :", upload.youtube(vid, s["title"], desc, tags))
+except Exception as e:  # 한 플랫폼 실패가 나머지를 막지 않게
+    print("YouTube : 실패 -", e)
+print("TikTok  :", upload.tiktok(vid, s["title"] + " " + " ".join(s["hashtags"])))
+# 인스타 Reels는 공개 URL 필요 → videos/ 에 push(GitHub Pages) 후 그 URL 사용
+import os, time
+pub = os.getenv("PUBLIC_VIDEO_BASE")
+if pub and os.getenv("IG_ACCESS_TOKEN"):
+    vd = pathlib.Path("videos"); vd.mkdir(exist_ok=True)
+    (vd / vid.name).write_bytes(vid.read_bytes())
+    for c in (["git", "config", "user.name", "shorts-bot"],
+              ["git", "config", "user.email", "bot@users.noreply.github.com"],
+              ["git", "add", "videos", "data"], ["git", "commit", "-m", f"video {stamp}"],
+              ["git", "push"]):
+        subprocess.run(c, check=False)
+    time.sleep(90)  # Pages 반영 대기
+    print("Instagram:", upload.instagram(f"{pub}/{vid.name}", s["title"] + "\n" + " ".join(s["hashtags"])))
