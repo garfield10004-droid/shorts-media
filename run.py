@@ -67,13 +67,22 @@ if a.dry or a.no_upload:
     print(desc); sys.exit()
 
 tags = [h.lstrip("#") for h in s["hashtags"]]
-try:
-    print("YouTube :", upload.youtube(vid, s["title"], desc, tags))
-except Exception as e:  # 한 플랫폼 실패가 나머지를 막지 않게
-    print("YouTube : 실패 -", e)
-print("TikTok  :", upload.tiktok(vid, s["title"] + " " + " ".join(s["hashtags"])))
-if item:
-    travel.mark_done(item)
+uploaded = []  # 실제로 올라간 플랫폼
+
+
+def _try(name, fn):
+    try:
+        r = fn()
+    except Exception as e:  # 한 플랫폼 실패가 나머지를 막지 않게
+        print(f"{name}: 실패 -", str(e)[:600])
+        return
+    print(f"{name}:", r)
+    if r and not str(r).startswith("skip"):
+        uploaded.append(name)
+
+
+_try("YouTube ", lambda: upload.youtube(vid, s["title"], desc, tags))
+_try("TikTok  ", lambda: upload.tiktok(vid, s["title"] + " " + " ".join(s["hashtags"])))
 # 인스타 Reels는 공개 URL 필요 → videos/ 에 push(GitHub Pages) 후 그 URL 사용
 import os, time
 pub = os.getenv("PUBLIC_VIDEO_BASE")
@@ -86,4 +95,11 @@ if pub and os.getenv("IG_ACCESS_TOKEN"):
               ["git", "push"]):
         subprocess.run(c, check=False)
     time.sleep(90)  # Pages 반영 대기
-    print("Instagram:", upload.instagram(f"{pub}/{vid.name}", s["title"] + "\n" + " ".join(s["hashtags"])))
+    _try("Instagram", lambda: upload.instagram(f"{pub}/{vid.name}", s["title"] + "\n" + " ".join(s["hashtags"])))
+
+if not uploaded:  # 아무 데도 못 올렸으면 빨간 X + 메일 알림, 상품은 다음에 다시 시도
+    print("::error::업로드 실패: 어느 플랫폼에도 올라가지 않았습니다. 위의 실패 이유를 확인하세요.")
+    sys.exit(1)
+if item:
+    travel.mark_done(item)
+print("업로드 완료:", ", ".join(x.strip() for x in uploaded))
