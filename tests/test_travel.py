@@ -26,3 +26,12 @@ def test_refill_from_search_when_empty(tmp_path, monkeypatch):
 def test_none_when_nothing(tmp_path, monkeypatch):
     setup(tmp_path, monkeypatch, [])
     assert travel.next_item(lambda kw: []) is None
+
+
+def test_stable_id_ignores_changing_trace_params(tmp_path, monkeypatch):
+    a = "https://link.coupang.com/re/X?lptag=A&itemId=250598764&traceid=V0-1&requestid=111"
+    b = "https://link.coupang.com/re/X?lptag=A&itemId=250598764&traceid=V0-2&requestid=222"
+    assert travel.stable_id(a) == travel.stable_id(b) == "coupang:250598764"
+    assert travel.stable_id(a, product_id=99) == "coupang:99"
+    setup(tmp_path, monkeypatch, [], done=["coupang:250598764"])
+    assert travel.next_item(lambda kw: [{"name": "같은 상품", "url": b}]) is None

@@ -39,7 +39,8 @@ def search(keyword, limit=5):
              requests.compat.urlencode({"keyword": keyword, "limit": limit})
         r = requests.get(HOST + pq, headers={"Authorization": _auth("GET", pq)}, timeout=20)
         r.raise_for_status()
-        return [{"name": i["productName"], "price": i.get("productPrice"), "url": i["productUrl"]}
+        return [{"name": i["productName"], "price": i.get("productPrice"), "url": i["productUrl"],
+                 "product_id": i.get("productId")}
                 for i in r.json()["data"]["productData"]]
     except Exception as e:
         print("coupang 검색 실패:", e)

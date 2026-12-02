@@ -1,6 +1,6 @@
 """여행 상품 대기열: data/travel_queue.json 에서 다음 상품을 꺼내고, 비면 쿠팡 검색으로 자동 보충.
 사람 개입 없이 돌도록 설계. 네이버 상품은 링크를 대기열에 직접 넣은 것만 사용(자동 발급 API 없음)."""
-import json, os, pathlib, random
+import json, os, pathlib, random, re
 
 QUEUE = pathlib.Path("data/travel_queue.json")
 DONE = pathlib.Path("data/travel_done.json")
@@ -16,8 +16,16 @@ def _load(p, default):
     return json.loads(p.read_text()) if p.exists() else default
 
 
+def stable_id(url="", product_id=None):
+    """검색마다 바뀌는 traceid 등을 빼고 상품 고유 번호로 식별."""
+    if product_id:
+        return f"coupang:{product_id}"
+    m = re.search(r"[?&]itemId=(\d+)", url or "") or re.search(r"/products/(\d+)", url or "")
+    return f"coupang:{m.group(1)}" if m else url
+
+
 def _id(item):
-    return item.get("id") or item["name"]
+    return stable_id(item["id"]) if str(item.get("id", "")).startswith("http") else (item.get("id") or item["name"])
 
 
 def refill(search):
@@ -27,7 +35,7 @@ def refill(search):
     random.shuffle(kws)
     for kw in kws:
         for r in search(kw):
-            item = {"id": r["url"], "name": r["name"], "price": r.get("price"), "keyword": kw,
+            item = {"id": stable_id(r["url"], r.get("product_id")), "name": r["name"], "price": r.get("price"), "keyword": kw,
                     "link": r["url"], "partner": "coupang", "points": []}
             if _id(item) not in done:
                 return [item]
