@@ -36,3 +36,35 @@ def test_check_reports_google_reason():
     with pytest.raises(RuntimeError) as e:
         blog.check(R(), "글 목록 조회")
     assert "PERMISSION_DENIED" in str(e.value) and "forbidden" in str(e.value)
+
+
+def test_pick_labels_prefers_existing():
+    existing = ["Plan Your Trip", "Seoul", "Busan", "Day Trips"]
+    assert blog.pick_labels(["seoul", "Subway", "Plan Your Trip"], existing) == ["Seoul", "Plan Your Trip"]
+    assert blog.pick_labels(["Food", "Markets"], existing) == ["Food"]          # 맞는 게 없으면 새 라벨 1개만
+    assert blog.pick_labels(["A", "B", "C", "D"], []) == ["A", "B", "C"]
+
+
+def test_write_post_applies_label_rule():
+    body = "<h2>x</h2><p>" + "a" * 700 + "</p>"
+    post = blog.write_post([], lambda p: {"title": "t", "html": body, "labels": ["Seoul", "Subway"]},
+                           labels=["Seoul", "Busan"])
+    assert post["labels"] == ["Seoul"]
+
+
+def test_featured_image_html(tmp_path, monkeypatch):
+    from pipeline import blogimage
+    monkeypatch.setenv("PUBLIC_SITE_BASE", "https://example.github.io/shorts-media/")
+    monkeypatch.setattr(blogimage, "search", lambda q: {"pageURL": "https://pixabay.com/p/1", "user": "kim",
+                                                       "largeImageURL": "x"})
+    monkeypatch.setattr(blogimage, "save", lambda hit, slug: blogimage.DIR / f"20261202-{slug}.jpg")
+    monkeypatch.setattr(blogimage, "push", lambda p: True)
+    out = blogimage.featured("seoul subway", "Seoul Subway Guide")
+    assert 'src="https://example.github.io/shorts-media/blog-images/20261202-seoul-subway-guide.jpg"' in out
+    assert "kim / Pixabay" in out
+
+
+def test_featured_skips_without_key(monkeypatch):
+    from pipeline import blogimage
+    monkeypatch.delenv("PIXABAY_API_KEY", raising=False)
+    assert blogimage.featured("seoul", "t") == ""

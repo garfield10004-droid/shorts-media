@@ -4,7 +4,8 @@ on:
     - cron: "0 1 * * 1,3,5"   # 월·수·금 10:00 KST 글 1편 (양보다 품질: 주 3회)
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write   # 대표 사진을 blog-images/ 에 올림(GitHub Pages)
+concurrency: { group: media-push, cancel-in-progress: false }
 jobs:
   post:
     runs-on: ubuntu-latest
@@ -21,6 +22,8 @@ jobs:
           BLOG_CLIENT_ID: ${{ secrets.BLOG_CLIENT_ID }}
           BLOG_CLIENT_SECRET: ${{ secrets.BLOG_CLIENT_SECRET }}
           BLOG_REFRESH_TOKEN: ${{ secrets.BLOG_REFRESH_TOKEN }}
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+          PUBLIC_SITE_BASE: https://${{ github.repository_owner }}.github.io/shorts-media
           BLOG_LANG: ${{ vars.BLOG_LANG }}
           BLOG_DRAFT: ${{ vars.BLOG_DRAFT }}
           BLOG_THEMES: ${{ vars.BLOG_THEMES }}
