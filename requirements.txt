@@ -1,0 +1,6 @@
+edge-tts>=6.1.9
+pillow>=10.0
+requests>=2.31
+anthropic>=0.40
+numpy>=1.26
+playwright>=1.40  # 인스타 수집(내 PC 전용)
