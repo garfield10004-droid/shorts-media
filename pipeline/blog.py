@@ -1,0 +1,109 @@
+"""Blogger 글 봇: 기존 글 제목을 읽어 중복 없이 다음 글을 쓰고 자동 발행.
+필요 시크릿: ANTHROPIC_API_KEY, BLOGGER_BLOG_ID, BLOG_CLIENT_ID, BLOG_CLIENT_SECRET, BLOG_REFRESH_TOKEN
+옵션: BLOG_LANG(기본 ko), BLOG_DRAFT=true(초안으로만 저장), BLOG_THEMES(쉼표로 구분한 주제 힌트)"""
+import json, os, re, html
+import requests
+
+API = "https://www.googleapis.com/blogger/v3/blogs"
+DEFAULT_THEMES = "교통·이동 팁, 숙소 고르는 법, 계절별 명소, 지역별 1일 코스, 현지 음식, 여행 준비물, 비용 절약"
+
+PROMPT = """너는 한국 여행 정보 블로그 작가다. 이미 발행된 글 제목:
+{titles}
+
+위와 겹치지 않는 새 글 1편을 쓴다. 주제 힌트: {themes}
+규칙:
+- 언어: {lang}. (기존 제목이 있으면 그 언어와 말투를 따른다)
+- 확실한 일반 정보 위주. 가격·운영시간·운행 정보처럼 바뀌는 사실은 단정하지 말고 '방문 전 공식 사이트에서 확인' 문구를 넣어라. 지어낸 후기·통계 금지.
+- 구조: 도입(독자의 고민) → h2 소제목 3~5개(각 2~3문단 또는 목록) → 요약 → 방문 전 확인 안내.
+- 1,200~1,800자(한국어 기준). 검색 의도에 맞는 제목(40자 이내).
+- HTML은 h2, p, ul, li, strong 만 사용. 스크립트·스타일·이미지 금지.
+JSON만 출력: {{"title":"...","html":"...","labels":["...","..."]}}"""
+
+ALLOWED = re.compile(r"</?(?:h2|p|ul|ol|li|strong|em|br)\s*/?>", re.I)
+
+
+def token():
+    j = requests.post("https://oauth2.googleapis.com/token", data={
+        "client_id": os.environ["BLOG_CLIENT_ID"].strip(), "client_secret": os.environ["BLOG_CLIENT_SECRET"].strip(),
+        "refresh_token": os.environ["BLOG_REFRESH_TOKEN"].strip(), "grant_type": "refresh_token"}, timeout=30).json()
+    if "access_token" not in j:
+        raise RuntimeError(f"토큰 갱신 실패: {j.get('error')} / {j.get('error_description')}")
+    return j["access_token"]
+
+
+def existing_titles(blog_id, tok, limit=200):
+    titles, page = [], None
+    while len(titles) < limit:
+        p = {"maxResults": 50, "fields": "items(title),nextPageToken", "status": ["live", "draft"]}
+        if page:
+            p["pageToken"] = page
+        r = requests.get(f"{API}/{blog_id}/posts", params=p, headers={"Authorization": f"Bearer {tok}"}, timeout=30)
+        r.raise_for_status()
+        j = r.json()
+        titles += [i["title"] for i in j.get("items", [])]
+        page = j.get("nextPageToken")
+        if not page:
+            break
+    return titles
+
+
+def sanitize(body):
+    """허용한 태그 외 모든 태그 제거(스크립트·이미지 등 차단), 나머지는 텍스트로 이스케이프되지 않게 유지."""
+    body = re.sub(r"<(script|style)\b.*?</\1\s*>", "", body, flags=re.S | re.I)
+    out, pos = [], 0
+    for m in re.finditer(r"<[^>]*>", body):
+        out.append(body[pos:m.start()])
+        out.append(m.group(0) if ALLOWED.fullmatch(m.group(0)) else "")
+        pos = m.end()
+    out.append(body[pos:])
+    return "".join(out)
+
+
+def is_duplicate(title, existing):
+    norm = lambda t: re.sub(r"\W+", "", t).lower()
+    n = norm(title)
+    return any(norm(e) == n for e in existing)
+
+
+def write_post(existing, ask):
+    themes = os.getenv("BLOG_THEMES", DEFAULT_THEMES)
+    lang = os.getenv("BLOG_LANG", "한국어")
+    shown = "\n".join(f"- {t}" for t in existing[-60:]) or "(없음)"
+    data = ask(PROMPT.format(titles=shown, themes=themes, lang=lang))
+    assert data.get("title") and data.get("html"), "글 생성 결과 이상"
+    data["html"] = sanitize(data["html"])
+    assert len(re.sub(r"<[^>]+>", "", data["html"])) >= 600, "본문이 너무 짧음"
+    return data
+
+
+def publish(blog_id, tok, post, draft=False):
+    body = {"kind": "blogger#post", "title": html.unescape(post["title"]), "content": post["html"],
+            "labels": post.get("labels", [])[:5]}
+    r = requests.post(f"{API}/{blog_id}/posts", params={"isDraft": str(draft).lower()},
+                      headers={"Authorization": f"Bearer {tok}"}, json=body, timeout=60)
+    r.raise_for_status()
+    return r.json().get("url", "(draft)")
+
+
+def run(dry=False):
+    from pipeline.script import _ask
+    if dry:
+        existing = ["서울 지하철 이용 가이드"]
+        post = write_post(existing, _ask)
+        print(post["title"], len(post["html"])); return
+    blog_id = os.environ["BLOGGER_BLOG_ID"].strip()
+    tok = token()
+    existing = existing_titles(blog_id, tok)
+    for _ in range(3):  # 중복 제목이면 재작성
+        post = write_post(existing, _ask)
+        if not is_duplicate(post["title"], existing):
+            break
+    else:
+        raise RuntimeError("중복 제목만 생성됨")
+    url = publish(blog_id, tok, post, draft=os.getenv("BLOG_DRAFT", "").lower() == "true")
+    print("Blogger :", url)
+
+
+if __name__ == "__main__":
+    import sys
+    run(dry="--dry" in sys.argv)

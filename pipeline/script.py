@@ -134,3 +134,27 @@ def generate(trends):
     data = json.loads(m.group(0))
     assert 4 <= len(data["scenes"]) <= 9, "장면 수 이상"
     return data
+
+
+# ---------- 여행 상품 모드 ----------
+TRAVEL_EXTRA = """- 이 영상은 아래 '상품 정보'에 있는 사실만 근거로 한다. 가격·할인·포함 항목·일정은 정보에 적힌 것만 말하고, 없는 혜택·후기·수치를 지어내지 마라.
+- 구성: 여행자가 겪는 고민(숙소/일정/교통) → 그 상품이 풀어 주는 점 2~3개(정보에 있는 것만) → 마지막 장면에서 '설명란 링크에서 확인' 으로 마무리.
+- '최저가', '무조건', '1위', '마감 임박' 같은 단정·압박 표현 금지."""
+
+
+def generate_travel(item, style="comic"):
+    """여행 상품 1개 → 웹툰 컷 대본. item: {name, price, points[], partner, ...}"""
+    rules = "\n".join(l for l in COMIC_RULES.splitlines()
+                      if not l.startswith("- 마지막 장면에서만")) + "\n" + TRAVEL_EXTRA
+    facts = json.dumps({k: item.get(k) for k in ("name", "price", "points", "region", "desc") if item.get(k)},
+                       ensure_ascii=False)
+    cands = _ask("너는 한국어 여행 상품 쇼츠 작가다. 아래 상품을 소개하는 쇼츠 대본 후보를 서로 다른 훅으로 3개 써라.\n"
+                 f"규칙:\n{rules}\nJSON만 출력: {{\"candidates\":[{COMIC_SCHEMA},{COMIC_SCHEMA},{COMIC_SCHEMA}]}}\n상품 정보:\n{facts}")
+    pool = cands.get("candidates") or [cands]
+    best = _ask("아래 후보 중 첫 3초 훅이 가장 강한 하나를 골라 다듬되, 상품 정보에 없는 사실이 있으면 삭제하라. "
+                f"규칙:\n{rules}\nJSON만 출력(래퍼 없이 하나): {COMIC_SCHEMA}\n상품 정보:\n{facts}\n후보:\n"
+                + json.dumps(pool, ensure_ascii=False))
+    assert 4 <= len(best["scenes"]) <= 9, "장면 수 이상"
+    best["kind"] = "travel"
+    best["product_keyword"] = item.get("keyword") or item["name"]
+    return best

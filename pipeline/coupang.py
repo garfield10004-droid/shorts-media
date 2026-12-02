@@ -28,3 +28,19 @@ def product_link(keyword):
     except Exception as e:  # 링크 실패해도 영상 제작은 계속
         print("coupang 실패:", e)
         return fallback, keyword
+
+
+def search(keyword, limit=5):
+    """키워드 검색 결과 목록 [{name, price, url}]. 키가 없거나 실패하면 빈 목록."""
+    if not os.getenv("COUPANG_ACCESS_KEY"):
+        return []
+    try:
+        pq = "/v2/providers/affiliate_open_api/apis/openapi/products/search?" + \
+             requests.compat.urlencode({"keyword": keyword, "limit": limit})
+        r = requests.get(HOST + pq, headers={"Authorization": _auth("GET", pq)}, timeout=20)
+        r.raise_for_status()
+        return [{"name": i["productName"], "price": i.get("productPrice"), "url": i["productUrl"]}
+                for i in r.json()["data"]["productData"]]
+    except Exception as e:
+        print("coupang 검색 실패:", e)
+        return []

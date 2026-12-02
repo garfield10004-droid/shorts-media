@@ -1,0 +1,27 @@
+name: blogger-post
+on:
+  schedule:
+    - cron: "0 1 * * 1,3,5"   # 월·수·금 10:00 KST 글 1편 (양보다 품질: 주 3회)
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r requirements.txt
+      - name: Blogger 글 작성 + 발행
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          BLOGGER_BLOG_ID: ${{ secrets.BLOGGER_BLOG_ID }}
+          BLOG_CLIENT_ID: ${{ secrets.BLOG_CLIENT_ID }}
+          BLOG_CLIENT_SECRET: ${{ secrets.BLOG_CLIENT_SECRET }}
+          BLOG_REFRESH_TOKEN: ${{ secrets.BLOG_REFRESH_TOKEN }}
+          BLOG_LANG: ${{ vars.BLOG_LANG }}
+          BLOG_DRAFT: ${{ vars.BLOG_DRAFT }}
+          BLOG_THEMES: ${{ vars.BLOG_THEMES }}
+        run: python -m pipeline.blog

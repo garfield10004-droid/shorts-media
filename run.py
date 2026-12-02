@@ -4,7 +4,7 @@ from pipeline import research, script as scr, coupang, render, upload
 
 DISCLOSURE = "이 영상은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다."
 ap = argparse.ArgumentParser(); ap.add_argument("--dry", action="store_true")
-ap.add_argument("--no-upload", action="store_true"); ap.add_argument("--slot", type=int, default=0, help="1~3 하루 3편 중 몇 번째 (0=기존 1편 모드)"); ap.add_argument("--silent", action="store_true")
+ap.add_argument("--no-upload", action="store_true"); ap.add_argument("--travel", action="store_true", help="여행 상품 모드(data/travel_queue.json, 비면 쿠팡 검색으로 자동 보충)"); ap.add_argument("--slot", type=int, default=0, help="1~3 하루 3편 중 몇 번째 (0=기존 1편 모드)"); ap.add_argument("--silent", action="store_true")
 ap.add_argument("--style", default=os.getenv("SHORTS_STYLE", "comic"), choices=["comic", "stock"],
                 help="comic=웹툰 그림 컷(기본, 실사 없음) / stock=실사 스톡 영상")
 a = ap.parse_args()
@@ -13,8 +13,18 @@ stamp = dt.datetime.now().strftime("%Y-%m-%d_%H%M")
 out = pathlib.Path("out"); out.mkdir(exist_ok=True)
 vid = out / f"{stamp}.mp4"
 
+item = None
+if a.travel:
+    from pipeline import travel
+    item = {"name": "샘플 여행 상품", "link": "", "partner": "coupang"} if a.dry else travel.next_item(coupang.search)
+    if not item:
+        print("여행 상품 없음: data/travel_queue.json 이 비었고 쿠팡 검색으로도 못 찾음"); sys.exit(0)
+    a.style = "comic"
+
 if a.dry:  # 키 없이 렌더만 점검
     s = json.loads(pathlib.Path("data/comic_sample.json" if a.style == "comic" else "data/sample_script.json").read_text())
+elif a.travel:
+    s = scr.generate_travel(item)
 else:
     if a.style == "comic" and not a.slot:
         a.slot = 1  # 웹툰 모드는 형식 틀 기반 대본만 지원
@@ -33,7 +43,11 @@ else:
         s = s or scr.generate_from_template(tpl, a.slot, a.style)
     else:
         s = scr.generate(research.collect())
-link, pname = coupang.product_link(s["product_keyword"])
+if item:
+    link, pname = item.get("link", ""), item["name"]
+    DISCLOSURE = travel.DISCLOSURES.get(item.get("partner", "coupang"), DISCLOSURE)
+else:
+    link, pname = coupang.product_link(s["product_keyword"])
 (out / f"{stamp}.json").write_text(json.dumps(s, ensure_ascii=False, indent=1))
 if a.style == "comic":
     from pipeline import comic
@@ -55,6 +69,8 @@ try:
 except Exception as e:  # 한 플랫폼 실패가 나머지를 막지 않게
     print("YouTube : 실패 -", e)
 print("TikTok  :", upload.tiktok(vid, s["title"] + " " + " ".join(s["hashtags"])))
+if item:
+    travel.mark_done(item)
 # 인스타 Reels는 공개 URL 필요 → videos/ 에 push(GitHub Pages) 후 그 URL 사용
 import os, time
 pub = os.getenv("PUBLIC_VIDEO_BASE")

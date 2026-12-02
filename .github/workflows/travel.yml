@@ -1,0 +1,58 @@
+name: travel-shorts
+on:
+  schedule:
+    - cron: "0 7 * * *"   # 16:00 KST 여행 상품 쇼츠 1편
+  workflow_dispatch:
+    inputs:
+      no_upload: { description: "true면 업로드 없이 영상만 만들어 보관", required: false }
+permissions:
+  contents: write
+concurrency: { group: media-push, cancel-in-progress: false }
+jobs:
+  make:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: sudo apt-get -o Acquire::Retries=5 update && sudo apt-get -o Acquire::Retries=5 install -y --fix-missing ffmpeg fonts-nanum
+      - run: pip install -r requirements.txt
+      - name: 여행 상품 제작 + 업로드
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          TIKTOK_ACCESS_TOKEN: ${{ secrets.TIKTOK_ACCESS_TOKEN }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          CLIPS_REPO: ${{ secrets.CLIPS_REPO }}
+          CLIPS_REPO_TOKEN: ${{ secrets.CLIPS_REPO_TOKEN }}
+          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+          COUPANG_ACCESS_KEY: ${{ secrets.COUPANG_ACCESS_KEY }}
+          COUPANG_SECRET_KEY: ${{ secrets.COUPANG_SECRET_KEY }}
+          COUPANG_FALLBACK_URL: ${{ secrets.COUPANG_FALLBACK_URL }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          IMAGE_PROVIDER: ${{ secrets.GEMINI_API_KEY != '' && 'gemini' || 'pollinations' }}
+          SHORTS_STYLE: ${{ github.event.inputs.style || 'comic' }}
+          PUBLIC_VIDEO_BASE: https://${{ github.repository_owner }}.github.io/shorts-media/videos
+        run: |
+          EXTRA=""
+          if [ "${{ github.event.inputs.no_upload }}" = "true" ]; then EXTRA="--no-upload"; fi
+          python run.py --travel $EXTRA
+      - name: 결과 영상 보관
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: travel-out
+          path: out/*.mp4
+          retention-days: 3
+          if-no-files-found: ignore
+      - name: 진행 기록 저장
+        if: always()
+        run: |
+          git config user.name shorts-bot; git config user.email bot@users.noreply.github.com
+          git add data && git commit -m "travel data $(date -u +%F)" && git pull --rebase -q && git push || true
