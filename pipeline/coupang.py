@@ -40,8 +40,16 @@ def search(keyword, limit=5):
         r = requests.get(HOST + pq, headers={"Authorization": _auth("GET", pq)}, timeout=20)
         r.raise_for_status()
         return [{"name": i["productName"], "price": i.get("productPrice"), "url": i["productUrl"],
-                 "product_id": i.get("productId")}
+                 "product_id": i.get("productId"), "image": i.get("productImage")}
                 for i in r.json()["data"]["productData"]]
     except Exception as e:
         print("coupang 검색 실패:", e)
         return []
+
+
+def product_info(keyword):
+    """검색 1위 상품 {link, name, image, price}. 키가 없거나 실패하면 COUPANG_FALLBACK_URL."""
+    r = search(keyword, limit=1)
+    if r:
+        return {"link": r[0]["url"], "name": r[0]["name"], "image": r[0].get("image"), "price": r[0].get("price")}
+    return {"link": os.getenv("COUPANG_FALLBACK_URL", ""), "name": keyword, "image": None, "price": None}

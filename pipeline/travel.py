@@ -36,7 +36,7 @@ def refill(search):
     for kw in kws:
         for r in search(kw):
             item = {"id": stable_id(r["url"], r.get("product_id")), "name": r["name"], "price": r.get("price"), "keyword": kw,
-                    "link": r["url"], "partner": "coupang", "points": []}
+                    "link": r["url"], "partner": "coupang", "points": [], "image": r.get("image")}
             if _id(item) not in done:
                 return [item]
     return []

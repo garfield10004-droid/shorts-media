@@ -50,7 +50,8 @@ if item:
     link, pname = item.get("link", ""), item["name"]
     DISCLOSURE = travel.DISCLOSURES.get(item.get("partner", "coupang"), DISCLOSURE)
 else:
-    link, pname = coupang.product_link(s["product_keyword"])
+    info = coupang.product_info(s["product_keyword"])
+    link, pname = info["link"], info["name"]
 (out / f"{stamp}.json").write_text(json.dumps(s, ensure_ascii=False, indent=1))
 if a.style == "comic":
     from pipeline import comic
@@ -60,7 +61,10 @@ else:
     render.build(s, vid, silent=a.silent or a.dry)
 print("영상:", vid)
 
-desc = (f"{s['title']}\n\n▶ 에피소드에 나온 제품: {pname}\n{link}\n\n{DISCLOSURE}\n\n"
+from pipeline import shop
+shop_url = shop.site_url()
+desc = (f"{s['title']}\n\n▶ 에피소드에 나온 제품: {pname}\n{link}\n"
+        + (f"▶ 영상 속 상품 모음(프로필 링크): {shop_url}\n" if shop_url else "") + f"\n{DISCLOSURE}\n\n"
         + (f"영상 출처(허락받음): {', '.join(s['credits'])}\n\n" if s.get("credits") else "")
         + " ".join(s["hashtags"]) + " #Shorts")
 if a.dry or a.no_upload:
@@ -68,6 +72,7 @@ if a.dry or a.no_upload:
 
 tags = [h.lstrip("#") for h in s["hashtags"]]
 uploaded = []  # 실제로 올라간 플랫폼
+results = {}
 
 
 def _try(name, fn):
@@ -77,6 +82,7 @@ def _try(name, fn):
         print(f"{name}: 실패 -", str(e)[:600])
         return
     print(f"{name}:", r)
+    results[name.strip()] = r
     if r and not str(r).startswith("skip"):
         uploaded.append(name)
 
@@ -102,4 +108,13 @@ if not uploaded:  # 아무 데도 못 올렸으면 빨간 X + 메일 알림, 상
     sys.exit(1)
 if item:
     travel.mark_done(item)
+if link:
+    from pipeline.travel import stable_id
+    yt = results.get("YouTube")
+    shop.add({"id": stable_id(link), "name": pname, "link": link, "title": s["title"],
+              "image": (item or info).get("image"), "price": (item or info).get("price"),
+              "partner": (item or {}).get("partner", "coupang"),
+              "video": yt if str(yt or "").startswith("http") else None})
+    shop.render()
+    print("상품 모음 갱신:", shop_url or "shop/index.html")
 print("업로드 완료:", ", ".join(x.strip() for x in uploaded))
