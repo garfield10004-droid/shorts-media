@@ -15,7 +15,7 @@ def youtube(path, title, desc, tags):
     tok = j["access_token"]
     meta = {"snippet": {"title": (title + " #Shorts")[:100], "description": desc,
                         "tags": tags[:15], "categoryId": "22"},
-            "status": {"privacyStatus": os.getenv("YT_PRIVACY", "public"),
+            "status": {"privacyStatus": os.getenv("YT_PRIVACY") or "public",
                        "selfDeclaredMadeForKids": False}}
     h = {"Authorization": f"Bearer {tok}", "Content-Type": "application/json"}
     r = requests.post("https://www.googleapis.com/upload/youtube/v3/videos"
