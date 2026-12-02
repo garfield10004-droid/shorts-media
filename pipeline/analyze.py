@@ -1,7 +1,7 @@
 """조회수 상위 10개(애니 5 + 일반 5)를 분석해 '형식 틀'(JSON)로 저장."""
 import json, os, pathlib, re
 
-PROMPT = """아래는 어제 조회수 상위 영상 목록이다 (anime=애니 쇼츠, general=화제성 일반).
+PROMPT = """아래는 어제 조회수 상위 영상 목록이다 (anime=애니 쇼츠, general=화제성 일반, instagram★=레퍼런스 계정에서 댓글이 가장 많은 릴스: 형식을 가장 비중 있게 참고).
 메타데이터(제목/태그/조회수/좋아요/게시시각)만으로 반복되는 *형식*을 추정해 틀로 정리하라.
 영상 내용을 본 것처럼 단정하지 말고, 제목·태그에서 보이는 패턴만 근거로 삼아라.
 JSON만 출력:
@@ -18,8 +18,13 @@ JSON만 출력:
 
 
 def _compact(d):
-    return "\n".join(f"[{k}] {v['title']} ({v['views']:,}회, 좋아요 {v['likes']:,}) 태그:{','.join(v['tags'][:4])}"
-                     for k in ("anime", "general") for v in d.get(k, []))
+    lines = [f"[{k}] {v['title']} ({v['views']:,}회, 좋아요 {v['likes']:,}) 태그:{','.join(v['tags'][:4])}"
+             for k in ("anime", "general") for v in d.get(k, [])]
+    # 인스타 릴스: 댓글이 많다 = 구매 전환이 많은 영상 → 형식(훅·컷 전환·자막 배치) 분석에 가중
+    lines += [f"[instagram★댓글{v.get('comments', 0):,}] {(v.get('title') or v.get('description') or '')[:60]} "
+              f"(조회 {v.get('views', 0):,}, 좋아요 {v.get('likes', 0):,}, @{v.get('channel', '')})"
+              for v in d.get("instagram", [])[:10]]
+    return "\n".join(lines)
 
 
 def build(trends):

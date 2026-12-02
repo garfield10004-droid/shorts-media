@@ -62,6 +62,11 @@ def collect_daily():
     data = {"date": dt.date.today().isoformat(), "region": REGION,
             "anime": search_top("애니 #shorts") or search_top("anime #shorts"),
             "general": most_popular(5)}
+    try:  # 내 PC 에서 수집해 커밋해 둔 인스타 릴스(댓글 많은 순). 없으면 건너뜀
+        from pipeline import instagram
+        data["instagram"] = instagram.load_latest()
+    except Exception:
+        data["instagram"] = []
     p = pathlib.Path("data/trends"); p.mkdir(parents=True, exist_ok=True)
     (p / f"{data['date']}.json").write_text(json.dumps(data, ensure_ascii=False, indent=1))
     return data

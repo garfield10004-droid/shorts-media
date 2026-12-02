@@ -1,5 +1,8 @@
 """인스타그램 레퍼런스 수집 (영상 속 '어사이드' 역할).
 
+내 PC 에서:  python -m pipeline.instagram login
+            python -m pipeline.instagram collect 계정1 계정2   -> data/instagram/날짜.json (git 에 커밋하면 Actions 가 사용)
+
 본인이 로그인한 브라우저 세션(Playwright)으로 공개 계정의 릴스를 열고, 화면이 받아오는 JSON 응답에서
 조회수/좋아요/댓글수를 읽는다. 영상 속 기준대로 계정별 '댓글 많은 순'으로 정렬해 CSV 로 저장한다.
 
@@ -12,9 +15,11 @@ import random
 import re
 import time
 from pathlib import Path
-from . import config
+import sys
 
-SESSION = lambda: config.DATA / "ig_session.json"
+DATA = Path("data")
+
+SESSION = lambda: DATA / "ig_session.json"  # 로그인 세션: 개인 정보이므로 .gitignore 처리
 
 
 def extract_posts(obj, found=None):
@@ -58,7 +63,7 @@ def top_by_comments(posts, per_account=3):
 def login():
     """창이 열리면 직접 로그인 -> 터미널에서 Enter. 세션을 data/ig_session.json 에 저장."""
     from playwright.sync_api import sync_playwright
-    config.DATA.mkdir(parents=True, exist_ok=True)
+    DATA.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as pw:
         b = pw.chromium.launch(headless=False)
         ctx = b.new_context()
@@ -109,3 +114,39 @@ def save_csv(items, path):
         w.writeheader()
         w.writerows({c: i.get(c, "") for c in cols} for i in items)
     return path
+
+
+def load_latest(max_age_days=3):
+    """최근 수집본(data/instagram/*.json)을 읽어 반환. 없으면 []."""
+    import datetime as dt
+    d = DATA / "instagram"
+    if not d.exists():
+        return []
+    for f in sorted(d.glob("*.json"), reverse=True):
+        try:
+            age = (dt.date.today() - dt.date.fromisoformat(f.stem)).days
+        except ValueError:
+            continue
+        if age <= max_age_days:
+            return json.loads(f.read_text(encoding="utf-8"))
+    return []
+
+
+def save_json(items):
+    import datetime as dt
+    d = DATA / "instagram"
+    d.mkdir(parents=True, exist_ok=True)
+    p = d / f"{dt.date.today().isoformat()}.json"
+    p.write_text(json.dumps(items, ensure_ascii=False, indent=1), encoding="utf-8")
+    return p
+
+
+if __name__ == "__main__":
+    cmd, rest = (sys.argv[1] if len(sys.argv) > 1 else ""), sys.argv[2:]
+    if cmd == "login":
+        login()
+    elif cmd == "collect" and rest:
+        items = collect(rest)
+        print(f"{len(items)}개 수집 ->", save_json(items))
+    else:
+        print("사용법: python -m pipeline.instagram login | collect 계정1 계정2 ...")
