@@ -39,3 +39,20 @@ def test_wrap_and_cmd():
     assert render.wrap_subtitle("가나다라 마바사아 자차카타", 6).count("\n") == 2
     cmd = render.clip_cmd("i.jpg", None, "o.mp4", 3, "s.txt")
     assert "anullsrc" in " ".join(cmd) and "1080x1920" in " ".join(cmd)
+
+
+def test_instagram_extract_and_rank():
+    from shorts import instagram
+    payload = {"data": {"edges": [
+        {"node": {"code": "A", "comment_count": 4998, "like_count": 558, "play_count": 120000,
+                  "caption": {"text": "킹 블루베리\n나도"}, "user": {"username": "living"}}},
+        {"node": {"code": "B", "comment_count": 3, "like_count": 9, "user": {"username": "living"}}}]}}
+    posts = instagram.extract_posts(payload)
+    assert posts["A"]["views"] == 120000 and posts["A"]["channel"] == "living"
+    top = instagram.top_by_comments(list(posts.values()), per_account=1)
+    assert [p["id"] for p in top] == ["A"]
+
+
+def test_rank_by_comments():
+    items = [{"id": "a", "views": 9, "comments": 1}, {"id": "b", "views": 1, "comments": 5}]
+    assert collect.rank_videos(items, 1, by_comments=True)[0]["id"] == "b"

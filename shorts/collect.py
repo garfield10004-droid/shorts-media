@@ -18,7 +18,7 @@ def yesterday_window(today=None, tz_offset_hours=9):
     return (start_local - off).strftime(fmt), (end_local - off).strftime(fmt)
 
 
-def rank_videos(items, top_n=5):
+def rank_videos(items, top_n=5, by_comments=False):
     """items: [{id,title,views,likes,comments,...}] -> 조회수 순 상위, 중복 제거.
     댓글 수는 동점 처리에만 사용(영상 속 방식: 댓글 많은 영상이 전환 높음)."""
     seen, uniq = set(), []
@@ -26,7 +26,8 @@ def rank_videos(items, top_n=5):
         if it["id"] not in seen:
             seen.add(it["id"])
             uniq.append(it)
-    uniq.sort(key=lambda x: (x["views"], x["comments"]), reverse=True)
+    key = (lambda x: (x["comments"], x["views"])) if by_comments else (lambda x: (x["views"], x["comments"]))
+    uniq.sort(key=key, reverse=True)
     return uniq[:top_n]
 
 
@@ -63,14 +64,14 @@ def fetch_top(queries, region="KR", top_n=5, today=None):
     return rank_videos(items, top_n)
 
 
-def load_csv(path, top_n=5):
+def load_csv(path, top_n=5, by_comments=False):
     """수동 레퍼런스: 컬럼 id,title,views,comments,url (인스타/틱톡 등 직접 모은 것)."""
     with open(path, encoding="utf-8") as f:
         rows = [{"id": r["id"], "title": r.get("title", ""), "channel": r.get("channel", ""),
                  "description": r.get("description", ""), "views": int(r.get("views") or 0),
                  "likes": int(r.get("likes") or 0), "comments": int(r.get("comments") or 0),
                  "url": r.get("url", "")} for r in csv.DictReader(f)]
-    return rank_videos(rows, top_n)
+    return rank_videos(rows, top_n, by_comments)
 
 
 def save(items, day):

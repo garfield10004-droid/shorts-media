@@ -2,7 +2,7 @@
 import argparse
 import datetime as dt
 import json
-from . import collect, config, plan, render, tracker
+from . import collect, config, instagram, plan, render, tracker
 
 
 def load_channel():
@@ -16,7 +16,11 @@ def load_channel():
 def run(args):
     ch = load_channel()
     day = dt.date.today().isoformat()
-    refs = collect.load_csv(args.refs, args.top) if args.refs else \
+    if args.ig:
+        accts = [a for a in ch.get("ig_accounts", []) if a]
+        items = instagram.collect(accts, per_account=args.top, headless=not args.show_browser)
+        args.refs = str(instagram.save_csv(items, config.DATA / f"ig_{day}.csv"))
+    refs = collect.load_csv(args.refs, args.top, by_comments=bool(args.ig)) if args.refs else \
         collect.fetch_top(ch["search_queries"], ch["region"], args.top)
     print("research ->", collect.save(refs, day))
     todo = tracker.pending(refs)[: args.limit]
@@ -40,7 +44,12 @@ def run(args):
 
 
 def main(argv=None):
+    import sys
+    if (argv or sys.argv[1:])[:1] == ["ig-login"]:
+        return instagram.login()
     ap = argparse.ArgumentParser(prog="shorts")
+    ap.add_argument("--ig", action="store_true", help="channel.json 의 ig_accounts 릴스 수집(댓글 많은 순)")
+    ap.add_argument("--show-browser", action="store_true")
     ap.add_argument("--refs", help="수동 레퍼런스 CSV (없으면 YouTube API 로 전날 상위 수집)")
     ap.add_argument("--top", type=int, default=5)
     ap.add_argument("--limit", type=int, default=5, help="하루 제작 편수")
