@@ -1,0 +1,14 @@
+{
+  "name": "shorts-media",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev:worker": "wrangler dev -c worker/wrangler.toml",
+    "deploy:worker": "wrangler deploy -c worker/wrangler.toml",
+    "deploy:pages": "wrangler pages deploy site --project-name shorts-media",
+    "build": "node scripts/build.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "^4"
+  }
+}

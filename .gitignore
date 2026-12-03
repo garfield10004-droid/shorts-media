@@ -1,0 +1,6 @@
+__pycache__/
+out/
+*.pyc
+clips_pool/
+
+data/ig_session.json
