@@ -28,12 +28,8 @@ def _compact(d):
 
 
 def build(trends):
-    import anthropic
-    msg = anthropic.Anthropic().messages.create(
-        model=os.getenv("CLAUDE_MODEL", "claude-sonnet-5-5"), max_tokens=4000,
-        messages=[{"role": "user", "content": PROMPT + _compact(trends).replace("\\\\n", "\\n")}])
-    from pipeline.jsonutil import extract
-    tpl = extract(msg)
+    from pipeline.jsonutil import ask_json
+    tpl = ask_json(PROMPT + _compact(trends).replace("\\\\n", "\\n"), max_tokens=4000)
     tpl["date"] = trends["date"]
     p = pathlib.Path("data/templates"); p.mkdir(parents=True, exist_ok=True)
     (p / f"{tpl['date']}.json").write_text(json.dumps(tpl, ensure_ascii=False, indent=1))

@@ -67,18 +67,8 @@ COMIC_SCHEMA = ('{"topic":"참고한 주제","title":"쇼츠 제목(40자 이내
 
 
 def _ask(prompt, max_tokens=6000, tries=3):
-    import anthropic
-    from pipeline.jsonutil import extract
-    for n in range(tries):
-        msg = anthropic.Anthropic().messages.create(
-            model=os.getenv("CLAUDE_MODEL", "claude-sonnet-5-5"), max_tokens=max_tokens,
-            messages=[{"role": "user", "content": prompt}])
-        try:
-            return extract(msg)
-        except RuntimeError as e:  # 깨진 JSON이면 다시 요청
-            print(f"JSON 재시도 {n + 1}/{tries}: {str(e)[:200]}")
-            if n == tries - 1:
-                raise
+    from pipeline.jsonutil import ask_json
+    return ask_json(prompt, max_tokens=max_tokens, tries=tries)
 
 
 def generate_from_template(tpl, slot, style="stock"):

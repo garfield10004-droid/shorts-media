@@ -32,7 +32,7 @@
 
 ## 남은 일
 - TikTok: 코드·워크플로 연결 완료(refresh token 자동 갱신). 개발자 앱 `garfield`(Sandbox 키로 로그인→업로드 시연 성공) **2026-12-03 심사 제출함(결과 대기)**. URL 접두사 `https://garfield10004-droid.github.io/shorts-media/` 소유 인증 완료(서명 파일 `tiktok*.txt`·`terms.html`·`privacy.html`이 사이트에 계속 있어야 함). 도구: `python -m pipeline.tiktok_auth url|exchange <code>`, `python -m pipeline.tiktok_post samples/demo.mp4`. 승인되면 ① Production 키로 토큰 재발급 ② 시크릿 `TIKTOK_CLIENT_KEY/SECRET/REFRESH_TOKEN` 등록 ③ 변수 `TIKTOK_PRIVACY=PUBLIC_TO_EVERYONE` ④ check-tokens 실행. 반려되면 사유를 보고 영상·설명 수정(대안: video.upload 초안 방식). 심사 전에는 계정을 비공개로 해야 업로드됨.
-- ⚠ **main 덮어쓰기 사고**: 작성자 `garfield10004-droid`가 `video YYYY-MM-DD_HHMM` 커밋(부모 없음, mp4 1개)으로 main을 통째로 갈아엎는 일이 반복됨(11/30, 12/1, 12/2, 12/3 두 번). 그러면 코드·워크플로·공개 페이지가 사라진다. 출처(사용자 PC의 자동화로 추정)를 찾아 이 저장소 main에 force push 하지 않게 고쳐야 함. 복구는 force 없이 현재 main 위에 일반 커밋으로 파일을 되살리는 방식(12/3 두 번 수행).
+- ⚠ **main 덮어쓰기 사고**: 작성자 `garfield10004-droid`가 `video YYYY-MM-DD_HHMM` 커밋(부모 없음, mp4 1개)으로 main을 통째로 갈아엎는 일이 반복됨(11/30, 12/1, 12/2, 12/3 두 번). 그러면 코드·워크플로·공개 페이지가 사라진다. 출처는 사용자 PC의 자동화(작성자가 사용자 계정, 시각대 +0900, 루트에 `.nojekyll`+mp4만 올림)로 추정되며 이 저장소 코드(`run.py`는 shorts-bot 이름으로 `videos/`에만 push)는 아님. 12/3 13:03Z에 규칙 세트 "mail 보호"(force push·삭제 금지, 우회 없음)가 main에 걸려 이후 덮어쓰기는 막힘 — PC 자동화는 push 가 거부되므로 그 PC 쪽 대상 저장소 설정을 고쳐야 함(루트의 `2026-*_00*.mp4` 4개는 사고 잔재). 복구는 force 없이 현재 main 위에 일반 커밋으로 파일을 되살리는 방식(12/3 두 번 수행).
 - Instagram 업로드 연결(시크릿 미설정).
 - 블로그 `BLOG_DRAFT=true` 해제 여부, `YT_PRIVACY` 공개 설정은 사용자 결정.
 - 채널에 신발·여행·웹툰이 섞여 있음 → 장기 성장 관점에서 분리 검토.
