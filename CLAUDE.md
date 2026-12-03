@@ -24,6 +24,7 @@
 - 사용자에게 비밀값을 채팅에 붙여 넣으라고 하지 말 것. Playground 캡처는 왼쪽만.
 
 ## 규칙
+- 업로드 예약(워크플로 cron·PC 자동화)을 추가·변경하기 전에 `python -m pipeline.schedule_check --suggest`로 빈 시각을 확인하고 `data/schedule.json`에 적는다. 서로 60분 안에 겹치면 CI(`schedule-check`)가 실패한다. PC 자동화(`pc-automation`)의 실제 시각은 아직 비어 있으니 알게 되면 채운다.
 - 테스트 통과한 변경은 main에 바로 push 해도 됨(사용자 상시 허락). PR은 요청 시에만.
 - `garfield10004-droid/shop-links`(신발 상품 페이지)와 PC의 신발 자동화는 **건드리지 않는다**(별도 PC 세션 담당).
 - 상품 링크는 쿠팡 파트너스 추적 링크(수익 발생 지점). 대가성 문구 필수. 인포크링크는 쓰지 않음(자체 `shop/` 페이지가 대체).
