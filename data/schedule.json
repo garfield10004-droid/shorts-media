@@ -1,0 +1,8 @@
+{
+  "min_gap_minutes": 60,
+  "entries": [
+    {"name": "check-tokens", "owner": "workflow", "uploads": false},
+    {"name": "pc-automation", "owner": "pc", "days": "*", "time_kst": null,
+     "note": "PC 자동화의 실제 업로드 시각을 알면 채울 것"}
+  ]
+}
