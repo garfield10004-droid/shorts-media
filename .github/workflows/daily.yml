@@ -11,6 +11,7 @@ on:
       style: { description: "comic(웹툰 그림, 기본) 또는 stock(실사 스톡)", required: false }
 permissions:
   contents: write
+concurrency: { group: media-push, cancel-in-progress: false }
 jobs:
   make:
     runs-on: ubuntu-latest
@@ -73,4 +74,4 @@ jobs:
         if: always()
         run: |
           git config user.name shorts-bot; git config user.email bot@users.noreply.github.com
-          git add data shop && git commit -m "data $(date -u +%F)" && git push || true
+          git add data shop && git commit -m "data $(date -u +%F)" && git pull --rebase -q && git push || true
