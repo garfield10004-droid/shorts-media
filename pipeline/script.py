@@ -71,6 +71,15 @@ def _ask(prompt, max_tokens=6000, tries=3):
     return ask_json(prompt, max_tokens=max_tokens, tries=tries)
 
 
+def _finalize_hook(best, pool):
+    """후보별 훅 점수를 선택 프롬프트에 참고로 주고, 최종 훅 점수를 대본에 기록한다."""
+    from pipeline import hookscore
+    r = hookscore.score(hookscore.hook_of(best))
+    best["hook_score"] = {"overall": r["overall"], "verdict": r["verdict"], "flags": r["flags"]}
+    print(f"훅 점수 {r['overall']:.0f} {r['verdict']}: {hookscore.hook_of(best)!r}")
+    return best
+
+
 def generate_from_template(tpl, slot, style="stock"):
     """형식 틀 → 후보 3개 작성 → 가장 강한 것 선택·다듬기 (훅과 반전 품질 편차를 줄임)."""
     kind, key, desc = KINDS[slot]
@@ -81,10 +90,13 @@ def generate_from_template(tpl, slot, style="stock"):
                  f"서로 다른 아이디어로 3개 써라.\n규칙:\n{RULES}\n"
                  f'JSON만 출력: {{"candidates":[{SCHEMA},{SCHEMA},{SCHEMA}]}}\n틀:\n{ctx}')
     pool = cands.get("candidates") or [cands]
+    from pipeline import hookscore
     best = _ask("아래 쇼츠 대본 후보 중 첫 3초 훅과 반전이 가장 강한 하나를 골라, 약한 문장과 군더더기를 고쳐 최종본으로 다듬어라. "
-                f"규칙을 그대로 지켜라.\n규칙:\n{RULES}\nJSON만 출력(후보 래퍼 없이 하나): {SCHEMA}\n후보:\n"
-                + json.dumps(pool, ensure_ascii=False))
+                "훅 점수(참고용 자동 채점)가 낮은 후보는 약점을 고쳐서 써라. "
+                f"규칙을 그대로 지켜라.\n규칙:\n{RULES}\n훅 점수:\n{hookscore.hints(pool)}\n"
+                f"JSON만 출력(후보 래퍼 없이 하나): {SCHEMA}\n후보:\n" + json.dumps(pool, ensure_ascii=False))
     assert 4 <= len(best["scenes"]) <= 9, "장면 수 이상"
+    _finalize_hook(best, pool)
     best["kind"] = kind
     return best
 
@@ -141,10 +153,14 @@ def generate_travel(item, style="comic"):
     cands = _ask("너는 한국어 여행 상품 쇼츠 작가다. 아래 상품을 소개하는 쇼츠 대본 후보를 서로 다른 훅으로 3개 써라.\n"
                  f"규칙:\n{rules}\nJSON만 출력: {{\"candidates\":[{COMIC_SCHEMA},{COMIC_SCHEMA},{COMIC_SCHEMA}]}}\n상품 정보:\n{facts}")
     pool = cands.get("candidates") or [cands]
+    from pipeline import hookscore
     best = _ask("아래 후보 중 첫 3초 훅이 가장 강한 하나를 골라 다듬되, 상품 정보에 없는 사실이 있으면 삭제하라. "
-                f"규칙:\n{rules}\nJSON만 출력(래퍼 없이 하나): {COMIC_SCHEMA}\n상품 정보:\n{facts}\n후보:\n"
+                "훅 점수(참고용 자동 채점)가 낮은 후보는 약점을 고치되 새 사실을 만들지 마라. "
+                f"규칙:\n{rules}\n훅 점수:\n{hookscore.hints(pool)}\n"
+                f"JSON만 출력(래퍼 없이 하나): {COMIC_SCHEMA}\n상품 정보:\n{facts}\n후보:\n"
                 + json.dumps(pool, ensure_ascii=False))
     assert 4 <= len(best["scenes"]) <= 9, "장면 수 이상"
+    _finalize_hook(best, pool)
     best["kind"] = "travel"
     best["product_keyword"] = item.get("keyword") or item["name"]
     return best
