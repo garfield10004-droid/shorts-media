@@ -1,0 +1,24 @@
+[
+ {
+  "stamp": "2026-12-06_1241",
+  "date": "2026-12-06",
+  "kind": "react",
+  "title": "3년 묵은 냉동실 덩어리의 정체는?",
+  "hook": "3년 묵은 덩어리를 먹을 뻔했다.",
+  "hook_score": 47.6,
+  "verdict": "WEAK",
+  "flags": [],
+  "checks": {
+   "LENGTH": 100.0,
+   "SPECIFICITY": 75,
+   "STAKES": 20.0,
+   "FRONTLOAD": 100.0,
+   "ADDRESS": 35.0
+  },
+  "scenes": 8,
+  "platforms": [
+   "YouTube"
+  ],
+  "youtube_id": "x2Ehz3zcuzQ"
+ }
+]
