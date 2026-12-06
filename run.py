@@ -106,6 +106,11 @@ if pub and os.getenv("IG_ACCESS_TOKEN"):
 if not uploaded:  # 아무 데도 못 올렸으면 빨간 X + 메일 알림, 상품은 다음에 다시 시도
     print("::error::업로드 실패: 어느 플랫폼에도 올라가지 않았습니다. 위의 실패 이유를 확인하세요.")
     sys.exit(1)
+try:  # 훅 점수 기록(실패해도 업로드 결과는 유지)
+    from pipeline import hooklog
+    hooklog.add(s, stamp, results)
+except Exception as e:
+    print("훅 점수 기록 실패:", e)
 if item:
     travel.mark_done(item)
 if link:
