@@ -17,3 +17,7 @@ PC에서 한 번만 `pip install "rembg[cpu]"` 설치(첫 실행 때 모델 파�
 
 ## 깃에 올리지 않는 것
 사진(`png/jpg/jpeg/webp/jfif/avif`)과 `_cutout/`, `_excluded/` 는 `.gitignore` 로 제외된다(판매자 저작물).
+
+## 사진 자동 저장
+상품 페이지에서 읽은 사진 주소로 받는다(쿠팡 이미지 서버 `https://*.coupangcdn.com` 만 허용):
+`python tools/download_images.py <상품번호> <사진주소> [<사진주소> ...]` → `products/<상품번호>/01.jpg ...` (최대 6장).
