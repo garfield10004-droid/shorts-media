@@ -202,18 +202,21 @@ def test_photo_layer_transparent_png_uses_clean_background(tmp_path):
     assert layer.getpixel((cx, cy))[0] > 150 and layer.getpixel((cx, cy))[1] < 90   # 한가운데는 신발(빨강)
 
 
-def test_cutout_image_uses_rembg_once_and_caches(tmp_path, monkeypatch):
+def test_cutout_image_uses_permissive_model_once_and_caches(tmp_path, monkeypatch):
     import sys, types
-    calls = []
+    calls, sessions = [], []
     fake = types.ModuleType("rembg")
-    fake.remove = lambda img: calls.append(1) or Image.new("RGBA", img.size, (1, 2, 3, 255))
+    fake.new_session = lambda name: sessions.append(name) or f"session:{name}"
+    fake.remove = lambda img, session=None: calls.append(session) or Image.new("RGBA", img.size, (1, 2, 3, 255))
     monkeypatch.setitem(sys.modules, "rembg", fake)
     src = tmp_path / "01.jpg"; Image.new("RGB", (40, 40), "white").save(src)
     out1 = product.cutout_image(src)
     out2 = product.cutout_image(src)
-    assert out1 == out2 == tmp_path / "_cutout" / "01.png" and out1.exists()
-    assert len(calls) == 1
+    assert out1 == out2 == tmp_path / "_cutout" / "isnet-general-use" / "01.png" and out1.exists()
+    assert sessions == ["isnet-general-use"] and calls == ["session:isnet-general-use"]   # 비상업 모델(bria)을 쓰지 않는다
     assert Image.open(out1).mode == "RGBA"
+    product.cutout_image(src, model="u2net")                                         # 모델을 바꾸면 따로 만든다
+    assert sessions[-1] == "u2net" and (tmp_path / "_cutout" / "u2net" / "01.png").exists()
 
 
 def test_cutout_image_without_rembg_explains_install(tmp_path, monkeypatch):
@@ -229,3 +232,15 @@ def test_load_item_ignores_cutout_and_excluded_subfolders(tmp_path):
     (d / "_cutout").mkdir(); Image.new("RGBA", (10, 10)).save(d / "_cutout" / "00.png")
     (d / "_excluded").mkdir(); Image.new("RGB", (10, 10)).save(d / "_excluded" / "99.png")
     assert len(product.load_item("123", root=tmp_path)["images"]) == 2
+
+
+def test_load_item_reads_cutout_model(tmp_path):
+    make_dir(tmp_path, info={"name": "x", "cutout": True, "cutout_model": "u2net"})
+    assert product.load_item("123", root=tmp_path)["cutout_model"] == "u2net"
+    make_dir(tmp_path, pid="124", info={"name": "y", "cutout": True})
+    assert product.load_item("124", root=tmp_path)["cutout_model"] == product.CUTOUT_MODEL == "isnet-general-use"
+
+
+def test_disclosure_has_dark_band_for_readability_on_light_background():
+    layer = product._text_layer("캡션")
+    assert layer.getpixel((60, 1800))[3] >= 100       # 하단 문구 뒤 반투명 어두운 띠

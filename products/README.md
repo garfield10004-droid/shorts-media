@@ -12,7 +12,7 @@
 
 ## 배경 지우기(선택)
 `info.json` 에 `"cutout": true` 를 넣으면 사진 배경을 지우고 밝은 그라데이션 위에 얹는다.
-PC에서 한 번만 `pip install "rembg[cpu]"` 설치(첫 실행 때 모델 파일을 내려받음). 결과는 `_cutout/` 에 저장돼 재사용된다.
+PC에서 한 번만 `pip install "rembg[cpu]"` 설치(첫 실행 때 모델 파일 약 수백 MB~1GB를 내려받음). 모델은 기본 `isnet-general-use`(`info.json` 의 `cutout_model` 로 변경). rembg 기본 모델(bria)은 비상업용 라이선스라 쓰지 않는다. 결과는 `_cutout/<모델>/` 에 저장돼 재사용된다.
 배경을 지워도 판매자 사진의 저작권, 상품 자체의 상표·로고 문제는 그대로다.
 
 ## 깃에 올리지 않는 것

@@ -8,6 +8,7 @@ from pipeline.render import W, H
 DISCLOSURE = "이 영상은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다."
 
 MAX_IMAGES = 6
+CUTOUT_MODEL = "isnet-general-use"  # 라이선스가 느슨한 모델(rembg 기본값 bria 는 비상업용이라 쓰지 않는다)
 EXTS = {".png", ".jpg", ".jpeg", ".webp"}
 
 
@@ -26,7 +27,7 @@ def load_item(pid, root="products"):
         raise ValueError(f"사진이 없습니다: {d} (png/jpg/jpeg/webp)")
     return {"id": f"product:{pid}", "name": info["name"], "price": info.get("price"),
             "link": info.get("link") or "", "partner": info.get("partner", "coupang"), "images": imgs,
-            "cutout": bool(info.get("cutout"))}
+            "cutout": bool(info.get("cutout")), "cutout_model": info.get("cutout_model") or CUTOUT_MODEL}
 
 
 def _won(price):
@@ -74,18 +75,19 @@ def _wrap_words(d, text, font, maxw):
     return lines + ([cur] if cur else [])
 
 
-def cutout_image(path):
-    """rembg 로 사진 배경을 지운 RGBA PNG 를 `_cutout/` 에 만들어 두고(이미 있으면 재사용) 그 경로를 돌려준다."""
+def cutout_image(path, model=CUTOUT_MODEL):
+    """rembg 로 사진 배경을 지운 RGBA PNG 를 `_cutout/<모델>/` 에 만들어 두고(있으면 재사용) 그 경로를 돌려준다.
+    모델은 항상 명시한다: rembg 기본 모델은 상업적 이용에 제한이 있어 수익용 영상에 쓰면 안 된다."""
     path = pathlib.Path(path)
-    out = path.parent / "_cutout" / f"{path.stem}.png"
+    out = path.parent / "_cutout" / model / f"{path.stem}.png"
     if out.exists():
         return out
     try:
-        from rembg import remove
+        from rembg import new_session, remove
     except ImportError as e:
         raise RuntimeError('배경 제거에는 rembg 가 필요합니다: pip install "rembg[cpu]"') from e
-    out.parent.mkdir(exist_ok=True)
-    remove(Image.open(path).convert("RGB")).save(out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    remove(Image.open(path).convert("RGB"), session=new_session(model)).save(out)
     return out
 
 
@@ -116,6 +118,13 @@ def _photo_layer(image_path):
     return bg
 
 
+def _band(y0, y1):
+    """글자 뒤에 까는 반투명 어두운 띠(밝은 배경에서도 대가성 문구가 읽히게)."""
+    band = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    ImageDraw.Draw(band).rounded_rectangle((30, y0, W - 30, y1), 24, fill=(0, 0, 0, 150))
+    return band
+
+
 def _text_layer(caption, price=None):
     """투명 글자 레이어: 자막(최대 2줄) + 가격 + 하단 대가성 문구. 줌 없이 고정."""
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(img)
@@ -133,6 +142,8 @@ def _text_layer(caption, price=None):
         pf = render._font(72)
         _outlined(d, ((W - d.textlength(price, font=pf)) / 2, 1700), price, pf, (255, 226, 0, 255))
     df = render._font(34)
+    img.alpha_composite(_band(1795, 1900))
+    d = ImageDraw.Draw(img)
     for i, ln in enumerate(_wrap_words(d, DISCLOSURE, df, W - 120)):
         _outlined(d, ((W - d.textlength(ln, font=df)) / 2, 1810 + i * 44), ln, df, (255, 255, 255, 255))
     return img
@@ -153,7 +164,7 @@ def build(item, script, out_path, silent=False):
     for i, sc in enumerate(script["scenes"]):
         img = imgs[0] if i == n - 1 else imgs[min(max(i - 1, 0), len(imgs) - 1)]
         if item.get("cutout"):
-            img = cutout_image(img)
+            img = cutout_image(img, item.get("cutout_model") or CUTOUT_MODEL)
         photo, txt, aud, clip = work / f"{i}.png", work / f"{i}_t.png", work / f"{i}.mp3", work / f"{i}.mp4"
         _photo_layer(img).save(photo)
         _text_layer(sc["caption"], _won(item["price"]) if item.get("price") and 0 < i < n - 1 else None).save(txt)
