@@ -125,3 +125,16 @@ def test_load_item_reads_korean_info_under_non_utf8_locale(tmp_path):
                        encoding="utf-8")
     assert r.returncode == 0, r.stderr[-500:]
     assert "한글 상품명" in r.stdout
+
+
+def test_font_falls_back_to_windows_malgun(monkeypatch):
+    """Linux 글꼴이 없고 Windows 맑은 고딕이 있으면 그 글꼴(크기 지정 가능)을 쓴다."""
+    from pipeline import render
+    seen = []
+
+    def fake_glob(pat, recursive=False):
+        return ["C:/Windows/Fonts/malgunbd.ttf"] if "malgunbd" in pat else []
+
+    monkeypatch.setattr(render.glob, "glob", fake_glob)
+    monkeypatch.setattr(render.ImageFont, "truetype", lambda path, size=None, **kw: seen.append((path, size)) or "FONT")
+    assert render._font(80) == "FONT" and seen == [("C:/Windows/Fonts/malgunbd.ttf", 80)]

@@ -12,7 +12,8 @@ PALETTES = [((255, 110, 90), (90, 40, 140)), ((40, 120, 255), (20, 20, 80)),
 
 def _font(size):
     for pat in ("/usr/share/fonts/**/Nanum*Bold*.ttf", "/usr/share/fonts/**/NotoSansCJK*Bold*",
-                "/usr/share/fonts/**/NanumGothic*.ttf", "/usr/share/fonts/**/wqy-zenhei.ttc"):
+                "/usr/share/fonts/**/NanumGothic*.ttf", "/usr/share/fonts/**/wqy-zenhei.ttc",
+                "C:/Windows/Fonts/malgunbd.ttf", "C:/Windows/Fonts/malgun.ttf"):  # Windows 맑은 고딕
         f = glob.glob(pat, recursive=True)
         if f:
             return ImageFont.truetype(f[0], size)
