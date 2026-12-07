@@ -55,3 +55,32 @@ def test_make_script_scene_count_and_title(tmp_path):
     assert "테스트 상품" in s["title"] and len(s["title"]) <= 60
     assert "#쿠팡파트너스" in s["hashtags"]
     assert all(sc["narration"] and sc["caption"] for sc in s["scenes"])
+
+
+import shutil, subprocess
+
+
+@pytest.mark.parametrize("size,mode", [((800, 400), "RGB"), ((300, 900), "RGB"), ((500, 500), "RGBA")])
+def test_frame_png_size_for_wide_tall_and_rgba_images(tmp_path, size, mode):
+    src = tmp_path / "a.png"; Image.new(mode, size, (200, 50, 50, 128) if mode == "RGBA" else (200, 50, 50)).save(src)
+    out = tmp_path / "f.png"
+    product.frame_png(src, "캡션", out, price="12,900원")
+    assert Image.open(out).size == (1080, 1920)
+
+
+def test_frame_png_long_name_does_not_overflow(tmp_path):
+    src = tmp_path / "a.png"; Image.new("RGB", (400, 400), "blue").save(src)
+    product.frame_png(src, "아주 긴 상품 이름 " * 20, tmp_path / "f.png")
+    assert (tmp_path / "f.png").exists()
+
+
+@pytest.mark.skipif(not shutil.which("ffmpeg"), reason="ffmpeg 없음")
+def test_build_silent_makes_1080x1920_video(tmp_path):
+    make_dir(tmp_path, n=3)
+    it = product.load_item("123", root=tmp_path)
+    out = product.build(it, product.make_script(it), tmp_path / "o.mp4", silent=True)
+    r = subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "stream=width,height:format=duration",
+                                 "-of", "json", str(out)])
+    j = json.loads(r)
+    v = [s for s in j["streams"] if "width" in s][0]
+    assert (v["width"], v["height"]) == (1080, 1920) and 8 <= float(j["format"]["duration"]) <= 40
