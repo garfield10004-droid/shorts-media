@@ -1,8 +1,24 @@
 {
   "min_gap_minutes": 60,
   "entries": [
-    {"name": "check-tokens", "owner": "workflow", "uploads": false},
-    {"name": "pc-automation", "owner": "pc", "days": "*", "time_kst": null,
-     "note": "PC 자동화의 실제 업로드 시각을 알면 채울 것"}
+    {
+      "name": "check-tokens",
+      "owner": "workflow",
+      "uploads": false
+    },
+    {
+      "name": "pc-shoes-noon",
+      "owner": "pc",
+      "days": "*",
+      "time_kst": "12:10",
+      "note": "신발 영상, 2026-12-07 업로드 기록에서 추정(UTC 03:10)"
+    },
+    {
+      "name": "pc-shoes-evening",
+      "owner": "pc",
+      "days": "*",
+      "time_kst": "19:40",
+      "note": "신발 영상, 2026-12-07 업로드 기록에서 추정(UTC 10:40)"
+    }
   ]
 }
