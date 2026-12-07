@@ -95,7 +95,10 @@ def ig_account(tok):
         ig = pg.get("instagram_business_account")
         if ig:
             return FB_HOST, str(ig["id"]), ig.get("username"), "facebook"
-    raise RuntimeError("토큰은 유효하지만 연결된 인스타 프로페셔널 계정을 찾지 못했습니다(페이스북 페이지에 인스타 연결 필요)")
+    perms = requests.get(f"{FB_HOST}/me/permissions", params={"access_token": tok}, timeout=30).json().get("data", [])
+    granted = ",".join(x["permission"] for x in perms if x.get("status") == "granted") or "(알 수 없음)"
+    raise RuntimeError(f"토큰은 유효하지만 연결된 인스타 프로페셔널 계정을 찾지 못했습니다 "
+                       f"(페이스북 방식, 보이는 페이지 {len(j.get('data', []))}개, 권한={granted})")
 
 
 def wait_public(url, tries=40, gap=10):
