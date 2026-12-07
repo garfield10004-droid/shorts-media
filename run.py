@@ -5,6 +5,7 @@ from pipeline import research, script as scr, coupang, render, upload
 DISCLOSURE = "이 영상은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다."
 ap = argparse.ArgumentParser(); ap.add_argument("--dry", action="store_true")
 ap.add_argument("--no-upload", action="store_true"); ap.add_argument("--travel", action="store_true", help="여행 상품 모드(data/travel_queue.json, 비면 쿠팡 검색으로 자동 보충)"); ap.add_argument("--slot", type=int, default=0, help="1~3 하루 3편 중 몇 번째 (0=기존 1편 모드)"); ap.add_argument("--silent", action="store_true")
+ap.add_argument("--product", help="상품 사진 슬라이드 모드: products/<상품ID>/ 의 사진 + info.json")
 ap.add_argument("--style", default=os.getenv("SHORTS_STYLE", "comic"), choices=["comic", "stock"],
                 help="comic=웹툰 그림 컷(기본, 실사 없음) / stock=실사 스톡 영상")
 a = ap.parse_args()
@@ -14,7 +15,15 @@ out = pathlib.Path("out"); out.mkdir(exist_ok=True)
 vid = out / f"{stamp}.mp4"
 
 item = None
-if a.travel:
+if a.product:
+    from pipeline import product, travel
+    try:
+        item = product.load_item(a.product)
+    except (ValueError, FileNotFoundError) as e:
+        print(f"::error::{e}")
+        sys.exit(1)
+    a.style = "product"
+elif a.travel:
     from pipeline import travel
     item = {"name": "샘플 여행 상품", "link": "", "partner": "coupang"} if a.dry else travel.next_item(coupang.search)
     if not item:
@@ -24,7 +33,9 @@ if a.travel:
         sys.exit(1)
     a.style = "comic"
 
-if a.dry:  # 키 없이 렌더만 점검
+if a.product:
+    s = product.make_script(item)
+elif a.dry:  # 키 없이 렌더만 점검
     s = json.loads(pathlib.Path("data/comic_sample.json" if a.style == "comic" else "data/sample_script.json").read_text())
 elif a.travel:
     s = scr.generate_travel(item)
@@ -53,7 +64,9 @@ else:
     info = coupang.product_info(s["product_keyword"])
     link, pname = info["link"], info["name"]
 (out / f"{stamp}.json").write_text(json.dumps(s, ensure_ascii=False, indent=1))
-if a.style == "comic":
+if a.product:
+    product.build(item, s, vid, silent=a.silent or a.dry)
+elif a.style == "comic":
     from pipeline import comic
     s.setdefault("ep", stamp[5:10].replace("-", "."))
     comic.build(s, vid, use_tts=not (a.silent or a.dry))

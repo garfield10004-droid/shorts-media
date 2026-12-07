@@ -53,7 +53,7 @@ def test_make_script_scene_count_and_title(tmp_path):
     s = product.make_script(it)
     assert len(s["scenes"]) == len(it["images"]) + 2
     assert "테스트 상품" in s["title"] and len(s["title"]) <= 60
-    assert "#쿠팡파트너스" in s["hashtags"]
+    assert "#쿠팡파트너스" in s["hashtags"] and s["kind"] == "product"
     assert all(sc["narration"] and sc["caption"] for sc in s["scenes"])
 
 
@@ -84,3 +84,29 @@ def test_build_silent_makes_1080x1920_video(tmp_path):
     j = json.loads(r)
     v = [s for s in j["streams"] if "width" in s][0]
     assert (v["width"], v["height"]) == (1080, 1920) and 8 <= float(j["format"]["duration"]) <= 40
+
+
+import os, sys, pathlib
+
+REPO = pathlib.Path(__file__).resolve().parent.parent
+
+
+def run_cli(cwd, *args):
+    env = {**os.environ, "PYTHONPATH": str(REPO)}
+    return subprocess.run([sys.executable, str(REPO / "run.py"), *args], cwd=cwd, env=env,
+                          capture_output=True, text=True)
+
+
+@pytest.mark.skipif(not shutil.which("ffmpeg"), reason="ffmpeg 없음")
+def test_run_product_dry_prints_description_and_disclosure(tmp_path):
+    make_dir(tmp_path / "products", n=2)
+    r = run_cli(tmp_path, "--product", "123", "--dry")
+    assert r.returncode == 0, r.stderr[-800:]
+    assert "테스트 상품" in r.stdout and "쿠팡 파트너스 활동" in r.stdout
+    assert list((tmp_path / "out").glob("*.mp4"))
+
+
+def test_run_product_without_images_exits_1(tmp_path):
+    make_dir(tmp_path / "products", n=0)
+    r = run_cli(tmp_path, "--product", "123", "--dry")
+    assert r.returncode == 1 and "::error::" in r.stdout

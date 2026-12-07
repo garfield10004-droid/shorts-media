@@ -45,7 +45,7 @@ def make_script(item):
         scenes.append({"narration": line, "caption": cap})
     scenes.append({"narration": "자세한 정보와 구매는 설명란 링크에서 확인하세요.", "caption": "설명란 링크 확인"})
     title = (f"{name} 한눈에 보기")[:60]
-    return {"title": title, "hashtags": ["#쿠팡파트너스", "#추천템", "#쇼핑"], "scenes": scenes}
+    return {"kind": "product", "title": title, "hashtags": ["#쿠팡파트너스", "#추천템", "#쇼핑"], "scenes": scenes}
 
 
 def _outlined(d, xy, text, font, fill):
