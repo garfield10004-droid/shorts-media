@@ -42,5 +42,27 @@
    "YouTube"
   ],
   "youtube_id": "nB0NcDntBP4"
+ },
+ {
+  "stamp": "2026-12-07_0830",
+  "date": "2026-12-07",
+  "kind": "travel",
+  "title": "맛집은 다 짰는데 여행이 멈춘 이유",
+  "hook": "숙소 한 칸 때문에 여행이 멈췄다?",
+  "hook_score": 61.0,
+  "verdict": "OK",
+  "flags": [],
+  "checks": {
+   "LENGTH": 100.0,
+   "SPECIFICITY": 75,
+   "STAKES": 70.0,
+   "FRONTLOAD": 40.0,
+   "ADDRESS": 90.0
+  },
+  "scenes": 8,
+  "platforms": [
+   "YouTube"
+  ],
+  "youtube_id": "8J-g3ZHwo98"
  }
 ]
