@@ -64,5 +64,27 @@
    "YouTube"
   ],
   "youtube_id": "8J-g3ZHwo98"
+ },
+ {
+  "stamp": "2026-12-07_1002",
+  "date": "2026-12-07",
+  "kind": "anime",
+  "title": "면접 5분 전 배터리 1%, 그다음 벌어진 일 🔋",
+  "hook": "면접 5분 전, 배터리 1%였어요",
+  "hook_score": 50.6,
+  "verdict": "OK",
+  "flags": [],
+  "checks": {
+   "LENGTH": 100.0,
+   "SPECIFICITY": 100.0,
+   "STAKES": 20.0,
+   "FRONTLOAD": 100.0,
+   "ADDRESS": 35.0
+  },
+  "scenes": 8,
+  "platforms": [
+   "YouTube"
+  ],
+  "youtube_id": "y6uYPr3Bd00"
  }
 ]
