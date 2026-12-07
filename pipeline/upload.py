@@ -64,9 +64,8 @@ def tiktok(path, caption):
     return "tiktok publish_id=" + init["data"]["publish_id"]
 
 
-def _ig_api(tok):
-    """IGAA… 토큰 = 'Instagram 로그인' 방식(graph.instagram.com), 그 외(EAA…) = 페이스북 페이지 방식(graph.facebook.com)."""
-    return "https://graph.instagram.com/v21.0" if tok.startswith("IG") else "https://graph.facebook.com/v21.0"
+IG_HOST = "https://graph.instagram.com/v21.0"   # 'Instagram 로그인' 방식 토큰(IGAA…)
+FB_HOST = "https://graph.facebook.com/v21.0"    # 페이스북 방식 토큰(EAA…)
 
 
 def _ig_check(j, what):
@@ -76,16 +75,27 @@ def _ig_check(j, what):
     return j
 
 
-def instagram_user_id(tok):
-    """IG_USER_ID 시크릿이 없으면 토큰으로 계정 ID를 알아낸다(Instagram 로그인 방식만 가능)."""
+def ig_account(tok):
+    """토큰 형식을 가리지 않고 (API 주소, 인스타 계정 ID, 사용자명, 방식)을 알아낸다.
+    ① graph.instagram.com/me 로 시도 ② 안 되면 페이스북 방식: IG_USER_ID 또는 연결된 페이지의 인스타 계정."""
     uid = (os.getenv("IG_USER_ID") or "").strip()
+    me = requests.get(f"{IG_HOST}/me", params={"fields": "user_id,username", "access_token": tok}, timeout=30).json()
+    if "error" not in me:
+        return IG_HOST, uid or str(me.get("user_id") or me["id"]), me.get("username"), "instagram"
     if uid:
-        return uid
-    if not tok.startswith("IG"):
-        raise RuntimeError("페이스북 페이지 방식 토큰은 IG_USER_ID 시크릿이 필요합니다")
-    j = _ig_check(requests.get(f"{_ig_api(tok)}/me", params={"fields": "user_id,username", "access_token": tok},
-                               timeout=30).json(), "계정 조회")
-    return str(j.get("user_id") or j["id"])
+        j = _ig_check(requests.get(f"{FB_HOST}/{uid}", params={"fields": "username", "access_token": tok},
+                                   timeout=30).json(), "계정 조회")
+        return FB_HOST, uid, j.get("username"), "facebook"
+    j = requests.get(f"{FB_HOST}/me/accounts", params={
+        "fields": "name,instagram_business_account{id,username}", "access_token": tok}, timeout=30).json()
+    if "error" in j:
+        raise RuntimeError(f"인스타 토큰 확인 실패: 인스타 방식 오류={me['error'].get('message')} / "
+                           f"페이스북 방식 오류={j['error'].get('message')}")
+    for pg in j.get("data", []):
+        ig = pg.get("instagram_business_account")
+        if ig:
+            return FB_HOST, str(ig["id"]), ig.get("username"), "facebook"
+    raise RuntimeError("토큰은 유효하지만 연결된 인스타 프로페셔널 계정을 찾지 못했습니다(페이스북 페이지에 인스타 연결 필요)")
 
 
 def wait_public(url, tries=40, gap=10):
@@ -104,7 +114,7 @@ def instagram(video_url, caption, poll=6):
     tok = (os.getenv("IG_ACCESS_TOKEN") or "").strip()
     if not tok:
         return "skip(no creds)"
-    g, uid = _ig_api(tok), instagram_user_id(tok)
+    g, uid, _, _ = ig_account(tok)
     c = _ig_check(requests.post(f"{g}/{uid}/media", data={
         "media_type": "REELS", "video_url": video_url, "caption": caption[:2200], "share_to_feed": "true",
         "access_token": tok}, timeout=60).json(), "컨테이너 생성")

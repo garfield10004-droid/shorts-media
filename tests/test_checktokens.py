@@ -33,6 +33,8 @@ def test_instagram_login_token(monkeypatch):
             return R({"access_token": "IGAAtok", "expires_in": 5184000})
         return R({"user_id": "1", "username": "me", "account_type": "BUSINESS"})
     monkeypatch.setattr(checktokens.requests, "get", get)
+    from pipeline import upload
+    monkeypatch.setattr(upload.requests, "get", get)
     line, ok = checktokens.check_instagram()
     assert ok and "@me" in line and "60" in line
 

@@ -37,33 +37,26 @@ def check_tiktok():
 
 
 def check_instagram(warn_days=10):
-    """IG 토큰 점검. Instagram 로그인 방식(IGAA…)은 60일짜리라 여기서 매일 연장(refresh)하고 남은 날을 본다."""
+    """IG 토큰 점검. Instagram 로그인 방식은 60일짜리라 여기서 매일 연장(refresh)하고 남은 날을 본다."""
+    from pipeline import upload
     tok = os.getenv("IG_ACCESS_TOKEN", "").strip()
     if not tok:
         return "INSTAGRAM: 시크릿 없음(건너뜀)", True
-    if tok.startswith("IG"):
-        me = requests.get("https://graph.instagram.com/v21.0/me",
-                          params={"fields": "user_id,username,account_type", "access_token": tok}, timeout=30).json()
-        if "error" in me:
-            return f"INSTAGRAM: ❌ 토큰 오류: {me['error'].get('message')}", False
-        r = requests.get("https://graph.instagram.com/refresh_access_token",
-                         params={"grant_type": "ig_refresh_token", "access_token": tok}, timeout=30).json()
-        if "error" in r:  # 발급 24시간 이내 토큰은 연장이 안 됨 → 사용은 가능하므로 통과
-            return f"INSTAGRAM: ✅ @{me.get('username')} (연장 보류: {r['error'].get('message')})", True
-        days = int(r.get("expires_in", 0)) // 86400
-        same = r.get("access_token") == tok
-        ok = days > warn_days and (same or days > 0)
-        note = "" if same or "access_token" not in r else " (새 토큰이 발급됨: 만료 전에 시크릿 교체 필요)"
-        mark = "✅" if ok else f"❌ 곧 만료({days}일)"
-        return f"INSTAGRAM: {mark} @{me.get('username')} {me.get('account_type')} 남은 기간≈{days}일{note}", ok
-    uid = os.getenv("IG_USER_ID", "").strip()
-    if not uid:
-        return "INSTAGRAM: ❌ 페이스북 방식 토큰은 IG_USER_ID 시크릿도 필요", False
-    me = requests.get(f"https://graph.facebook.com/v21.0/{uid}",
-                      params={"fields": "username", "access_token": tok}, timeout=30).json()
-    if "error" in me:
-        return f"INSTAGRAM: ❌ 토큰 오류: {me['error'].get('message')}", False
-    return f"INSTAGRAM: ✅ @{me.get('username')} (페이스북 페이지 방식)", True
+    try:
+        host, uid, name, kind = upload.ig_account(tok)
+    except Exception as e:
+        return f"INSTAGRAM: ❌ {e}", False
+    head = f"INSTAGRAM: @{name} (id …{uid[-4:]}, {kind} 방식)"
+    if kind != "instagram":
+        return f"{head} ✅ (페이스북 방식: 만료일은 Meta 토큰 디버거에서 확인)", True
+    r = requests.get("https://graph.instagram.com/refresh_access_token",
+                     params={"grant_type": "ig_refresh_token", "access_token": tok}, timeout=30).json()
+    if "error" in r:  # 발급 24시간 이내 토큰은 연장이 안 됨 → 사용은 가능하므로 통과
+        return f"{head} ✅ (연장 보류: {r['error'].get('message')})", True
+    days = int(r.get("expires_in", 0)) // 86400
+    note = "" if r.get("access_token") in (None, tok) else " (새 토큰이 발급됨: 만료 전에 시크릿 교체 필요)"
+    ok = days > warn_days
+    return f"{head} {'✅' if ok else f'❌ 곧 만료'} 남은 기간≈{days}일{note}", ok
 
 
 if __name__ == "__main__":
