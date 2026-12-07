@@ -64,18 +64,58 @@ def tiktok(path, caption):
     return "tiktok publish_id=" + init["data"]["publish_id"]
 
 
-def instagram(video_url, caption):
-    uid, tok = os.getenv("IG_USER_ID"), os.getenv("IG_ACCESS_TOKEN")
-    if not (uid and tok):
+def _ig_api(tok):
+    """IGAA… 토큰 = 'Instagram 로그인' 방식(graph.instagram.com), 그 외(EAA…) = 페이스북 페이지 방식(graph.facebook.com)."""
+    return "https://graph.instagram.com/v21.0" if tok.startswith("IG") else "https://graph.facebook.com/v21.0"
+
+
+def _ig_check(j, what):
+    if "error" in j:
+        e = j["error"]
+        raise RuntimeError(f"인스타 {what} 실패: {e.get('code')}/{e.get('error_subcode')} {e.get('message')}")
+    return j
+
+
+def instagram_user_id(tok):
+    """IG_USER_ID 시크릿이 없으면 토큰으로 계정 ID를 알아낸다(Instagram 로그인 방식만 가능)."""
+    uid = (os.getenv("IG_USER_ID") or "").strip()
+    if uid:
+        return uid
+    if not tok.startswith("IG"):
+        raise RuntimeError("페이스북 페이지 방식 토큰은 IG_USER_ID 시크릿이 필요합니다")
+    j = _ig_check(requests.get(f"{_ig_api(tok)}/me", params={"fields": "user_id,username", "access_token": tok},
+                               timeout=30).json(), "계정 조회")
+    return str(j.get("user_id") or j["id"])
+
+
+def wait_public(url, tries=40, gap=10):
+    """GitHub Pages 에 영상이 올라올 때까지 대기(최대 약 7분). 준비되면 True."""
+    for _ in range(tries):
+        try:
+            if requests.head(url, timeout=20, allow_redirects=True).status_code == 200:
+                return True
+        except requests.RequestException:
+            pass
+        time.sleep(gap)
+    return False
+
+
+def instagram(video_url, caption, poll=6):
+    tok = (os.getenv("IG_ACCESS_TOKEN") or "").strip()
+    if not tok:
         return "skip(no creds)"
-    g = "https://graph.facebook.com/v21.0"
-    c = requests.post(f"{g}/{uid}/media", data={"media_type": "REELS", "video_url": video_url,
-                                               "caption": caption, "access_token": tok}, timeout=60).json()
-    cid = c["id"]
-    for _ in range(40):  # 인스타가 영상을 처리할 때까지 대기
-        s = requests.get(f"{g}/{cid}", params={"fields": "status_code", "access_token": tok}, timeout=30).json()
-        if s.get("status_code") == "FINISHED":
+    g, uid = _ig_api(tok), instagram_user_id(tok)
+    c = _ig_check(requests.post(f"{g}/{uid}/media", data={
+        "media_type": "REELS", "video_url": video_url, "caption": caption[:2200], "share_to_feed": "true",
+        "access_token": tok}, timeout=60).json(), "컨테이너 생성")
+    cid, st = c["id"], {}
+    for _ in range(60):  # 인스타가 영상을 내려받아 처리할 때까지 대기(최대 약 6분)
+        st = requests.get(f"{g}/{cid}", params={"fields": "status_code,status", "access_token": tok}, timeout=30).json()
+        if st.get("status_code") in ("FINISHED", "ERROR", "EXPIRED"):
             break
-        time.sleep(6)
-    p = requests.post(f"{g}/{uid}/media_publish", data={"creation_id": cid, "access_token": tok}, timeout=60).json()
-    return "instagram media_id=" + str(p.get("id"))
+        time.sleep(poll)
+    if st.get("status_code") != "FINISHED":
+        raise RuntimeError(f"인스타 영상 처리 실패: {st.get('status_code')} {st.get('status') or ''} ({video_url})")
+    p = _ig_check(requests.post(f"{g}/{uid}/media_publish", data={"creation_id": cid, "access_token": tok},
+                                timeout=60).json(), "게시")
+    return "instagram media_id=" + str(p["id"])

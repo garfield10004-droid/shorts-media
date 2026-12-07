@@ -100,8 +100,11 @@ if pub and os.getenv("IG_ACCESS_TOKEN"):
               ["git", "add", "videos", "data"], ["git", "commit", "-m", f"video {stamp}"],
               ["git", "push"]):
         subprocess.run(c, check=False)
-    time.sleep(90)  # Pages 반영 대기
-    _try("Instagram", lambda: upload.instagram(f"{pub}/{vid.name}", s["title"] + "\n" + " ".join(s["hashtags"])))
+    url = f"{pub}/{vid.name}"
+    if not upload.wait_public(url):  # Pages 반영 대기
+        print("Instagram: 실패 - 공개 영상 주소가 열리지 않음", url)
+    else:
+        _try("Instagram", lambda: upload.instagram(url, s["title"] + "\n" + " ".join(s["hashtags"])))
 
 if not uploaded:  # 아무 데도 못 올렸으면 빨간 X + 메일 알림, 상품은 다음에 다시 시도
     print("::error::업로드 실패: 어느 플랫폼에도 올라가지 않았습니다. 위의 실패 이유를 확인하세요.")

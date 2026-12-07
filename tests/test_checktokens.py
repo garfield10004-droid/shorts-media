@@ -23,3 +23,20 @@ def test_reports_revoked(monkeypatch):
         {"error": "invalid_grant", "error_description": "Token has been expired or revoked."}))
     line, ok = checktokens.check("BLOG")
     assert not ok and "invalid_grant" in line
+
+
+def test_instagram_login_token(monkeypatch):
+    monkeypatch.setenv("IG_ACCESS_TOKEN", "IGAAtok")
+    monkeypatch.delenv("IG_USER_ID", raising=False)
+    def get(url, params=None, **k):
+        if "refresh" in url:
+            return R({"access_token": "IGAAtok", "expires_in": 5184000})
+        return R({"user_id": "1", "username": "me", "account_type": "BUSINESS"})
+    monkeypatch.setattr(checktokens.requests, "get", get)
+    line, ok = checktokens.check_instagram()
+    assert ok and "@me" in line and "60" in line
+
+
+def test_instagram_missing_is_skipped(monkeypatch):
+    monkeypatch.delenv("IG_ACCESS_TOKEN", raising=False)
+    assert checktokens.check_instagram()[1]
