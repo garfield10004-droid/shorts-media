@@ -34,8 +34,8 @@ def _won(price):
 
 def make_script(item):
     name, price, n = item["name"], item.get("price"), len(item["images"])
-    mid = ["이 각도에서 한번 보세요", "디테일을 가까이서 볼까요", "이렇게 쓰는 분들이 많아요",
-           "구성은 이렇게 들어 있어요", "색감과 마감도 확인해 보세요", "실물 느낌 그대로예요"]
+    mid = ["사진으로 먼저 확인해 보세요", "이 각도에서 한번 보세요", "다른 모습도 볼까요",
+           "색감은 이렇게 보여요", "이쪽에서도 보세요", "한 장 더 보세요"]
     scenes = [{"narration": f"오늘 소개할 상품, {name}입니다.", "caption": name}]
     for i in range(n):
         line = mid[i % len(mid)]
@@ -52,8 +52,29 @@ def _outlined(d, xy, text, font, fill):
     d.text(xy, text, font=font, fill=fill, stroke_width=max(2, font.size // 10), stroke_fill=(0, 0, 0))
 
 
-def frame_png(image_path, caption, path, price=None):
-    """1080x1920: 흐린 확대 배경 + 가로 맞춤 전경 + 자막(최대 2줄) + 하단 대가성 문구."""
+def _wrap_words(d, text, font, maxw):
+    """띄어쓰기 단위로 줄바꿈(한 글자만 다음 줄로 넘어가는 일 방지). 한 단어가 한 줄보다 길 때만 글자 단위."""
+    lines, cur = [], ""
+    for w in text.split():
+        trial = f"{cur} {w}".strip()
+        if d.textlength(trial, font=font) <= maxw:
+            cur = trial
+            continue
+        if cur:
+            lines.append(cur); cur = ""
+        if d.textlength(w, font=font) <= maxw:
+            cur = w
+            continue
+        for ch in w:
+            if cur and d.textlength(cur + ch, font=font) > maxw:
+                lines.append(cur); cur = ch
+            else:
+                cur += ch
+    return lines + ([cur] if cur else [])
+
+
+def _photo_layer(image_path):
+    """흐린 확대 배경 + 가로 맞춤 전경(줌이 걸리는 레이어, 글자 없음)."""
     src = Image.open(image_path).convert("RGB")
     bg = src.resize((W, H), Image.LANCZOS).filter(ImageFilter.GaussianBlur(40))
     bg = Image.blend(bg, Image.new("RGB", (W, H), (0, 0, 0)), 0.35)
@@ -61,21 +82,36 @@ def frame_png(image_path, caption, path, price=None):
     fg = src.resize((int(src.width * fg_h / src.height), fg_h), Image.LANCZOS) if src.width * fg_h / src.height <= W \
         else src.resize((W, int(src.height * W / src.width)), Image.LANCZOS)
     bg.paste(fg, ((W - fg.width) // 2, 330 + (1300 - fg.height) // 2))
-    d = ImageDraw.Draw(bg)
+    return bg
+
+
+def _text_layer(caption, price=None):
+    """투명 글자 레이어: 자막(최대 2줄) + 가격 + 하단 대가성 문구. 줌 없이 고정."""
+    img = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(img)
     font = render._font(84)
-    lines = render._wrap(d, caption, font, W - 140)
+    lines = _wrap_words(d, caption, font, W - 140)
     if len(lines) > 2:
-        lines = lines[:2]; lines[1] = lines[1][:-1] + "…"
+        lines = lines[:2]
+        while lines[1] and d.textlength(lines[1] + "…", font=font) > W - 140:
+            lines[1] = lines[1][:-1]
+        lines[1] = lines[1].rstrip() + "…"
     y = 90
     for ln in lines:
-        _outlined(d, ((W - d.textlength(ln, font=font)) / 2, y), ln, font, (255, 255, 255)); y += 110
+        _outlined(d, ((W - d.textlength(ln, font=font)) / 2, y), ln, font, (255, 255, 255, 255)); y += 110
     if price:
-        pf = render._font(72); t = price
-        _outlined(d, ((W - d.textlength(t, font=pf)) / 2, 1700), t, pf, (255, 226, 0))
+        pf = render._font(72)
+        _outlined(d, ((W - d.textlength(price, font=pf)) / 2, 1700), price, pf, (255, 226, 0, 255))
     df = render._font(34)
-    for i, ln in enumerate(render._wrap(d, DISCLOSURE, df, W - 120)):
-        _outlined(d, ((W - d.textlength(ln, font=df)) / 2, 1810 + i * 44), ln, df, (255, 255, 255))
-    bg.save(path)
+    for i, ln in enumerate(_wrap_words(d, DISCLOSURE, df, W - 120)):
+        _outlined(d, ((W - d.textlength(ln, font=df)) / 2, 1810 + i * 44), ln, df, (255, 255, 255, 255))
+    return img
+
+
+def frame_png(image_path, caption, path, price=None):
+    """1080x1920 한 장(사진 + 글자). 영상은 두 레이어를 따로 만들어 글자만 고정한다."""
+    bg = _photo_layer(image_path).convert("RGBA")
+    bg.alpha_composite(_text_layer(caption, price))
+    bg.convert("RGB").save(path)
 
 
 def build(item, script, out_path, silent=False):
@@ -84,17 +120,21 @@ def build(item, script, out_path, silent=False):
     imgs, n = item["images"], len(script["scenes"])
     clips = []
     for i, sc in enumerate(script["scenes"]):
-        img = imgs[min(max(i - 1, 0), len(imgs) - 1)]
-        png, aud, clip = work / f"{i}.png", work / f"{i}.mp3", work / f"{i}.mp4"
-        frame_png(img, sc["caption"], png, price=_won(item["price"]) if item.get("price") and 0 < i < n - 1 else None)
+        img = imgs[0] if i == n - 1 else imgs[min(max(i - 1, 0), len(imgs) - 1)]
+        photo, txt, aud, clip = work / f"{i}.png", work / f"{i}_t.png", work / f"{i}.mp3", work / f"{i}.mp4"
+        _photo_layer(img).save(photo)
+        _text_layer(sc["caption"], _won(item["price"]) if item.get("price") and 0 < i < n - 1 else None).save(txt)
         if silent:
             render._run("-f", "lavfi", "-i", "anullsrc=r=24000:cl=mono", "-t", 3, aud)
         else:
             asyncio.run(render._tts(sc["narration"], aud))
         d = max(render._dur(aud) + 0.4, 2.5)
         frames = int(d * 30)
-        render._run("-loop", 1, "-i", png, "-i", aud, "-t", d, "-shortest",
-                    "-vf", f"zoompan=z='1+0.0005*on':d={frames}:s={W}x{H}:fps=30,format=yuv420p",
+        render._run("-loop", 1, "-i", photo, "-loop", 1, "-i", txt, "-i", aud, "-t", d,
+                    "-filter_complex",
+                    f"[0:v]zoompan=z='1+0.0005*on':d={frames}:s={W}x{H}:fps=30[z];"
+                    f"[z][1:v]overlay=0:0,format=yuv420p[o]",
+                    "-map", "[o]", "-map", "2:a", "-shortest",
                     "-c:v", "libx264", "-preset", "veryfast", "-r", 30, "-video_track_timescale", 15360,
                     "-c:a", "aac", "-ar", 44100, "-ac", 2, clip)
         clips.append(clip)

@@ -138,3 +138,44 @@ def test_font_falls_back_to_windows_malgun(monkeypatch):
     monkeypatch.setattr(render.glob, "glob", fake_glob)
     monkeypatch.setattr(render.ImageFont, "truetype", lambda path, size=None, **kw: seen.append((path, size)) or "FONT")
     assert render._font(80) == "FONT" and seen == [("C:/Windows/Fonts/malgunbd.ttf", 80)]
+
+
+def test_wrap_words_breaks_at_spaces_without_orphan_char():
+    from PIL import ImageDraw
+    from pipeline import render
+    d = ImageDraw.Draw(Image.new("RGB", (10, 10)))
+    font = render._font(84)
+    text = "이 각도에서 한번 볼까요"
+    full = d.textlength(text, font=font)
+    lines = product._wrap_words(d, text, font, full * 0.7)
+    assert len(lines) >= 2
+    assert all(len(ln.replace(" ", "")) > 1 for ln in lines)
+    assert " ".join(lines) == text
+
+
+def test_script_has_no_unsupported_claims(tmp_path):
+    make_dir(tmp_path, n=6)
+    s = product.make_script(product.load_item("123", root=tmp_path))
+    text = " ".join(sc["narration"] + sc["caption"] for sc in s["scenes"])
+    for bad in ("분들이 많아요", "구성은", "실물 느낌", "후기", "인기", "베스트"):
+        assert bad not in text
+
+
+@pytest.mark.skipif(not shutil.which("ffmpeg"), reason="ffmpeg 없음")
+def test_disclosure_text_stays_fixed_while_photo_zooms(tmp_path):
+    d = tmp_path / "products" / "9"; d.mkdir(parents=True)
+    Image.new("RGB", (900, 700), (30, 30, 30)).save(d / "01.jpg")
+    (d / "info.json").write_text(json.dumps({"name": "상품", "price": 1000}), encoding="utf-8")
+    it = product.load_item("9", root=tmp_path / "products")
+    out = product.build(it, product.make_script(it), tmp_path / "o.mp4", silent=True)
+
+    def white_in_band(t):
+        png = tmp_path / f"t{t}.png"
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", str(t), "-i", str(out), "-frames:v", "1",
+                        str(png)], check=True)
+        band = Image.open(png).convert("RGB").crop((0, 1800, 1080, 1910))
+        return sum(1 for p in band.getdata() if min(p) > 200)
+
+    first, last = white_in_band(0.1), white_in_band(2.8)
+    assert first > 500
+    assert abs(first - last) <= first * 0.15
