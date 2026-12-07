@@ -63,7 +63,7 @@ if item:
 else:
     info = coupang.product_info(s["product_keyword"])
     link, pname = info["link"], info["name"]
-(out / f"{stamp}.json").write_text(json.dumps(s, ensure_ascii=False, indent=1))
+(out / f"{stamp}.json").write_text(json.dumps(s, ensure_ascii=False, indent=1), encoding="utf-8")
 if a.product:
     product.build(item, s, vid, silent=a.silent or a.dry)
 elif a.style == "comic":

@@ -18,7 +18,7 @@ def load_item(pid, root="products"):
     info_p = d / "info.json"
     if not info_p.exists():
         raise FileNotFoundError(f"info.json 이 없습니다: {info_p}")
-    info = json.loads(info_p.read_text())
+    info = json.loads(info_p.read_text(encoding="utf-8"))
     if not info.get("name"):
         raise ValueError(f"{info_p} 에 name 이 없습니다")
     imgs = sorted(p for p in d.iterdir() if p.suffix.lower() in EXTS)[:MAX_IMAGES]
@@ -99,6 +99,6 @@ def build(item, script, out_path, silent=False):
                     "-c:a", "aac", "-ar", 44100, "-ac", 2, clip)
         clips.append(clip)
     lst = work / "list.txt"
-    lst.write_text("".join(f"file '{c.resolve()}'\n" for c in clips))
+    lst.write_text("".join(f"file '{c.resolve()}'\n" for c in clips), encoding="utf-8")
     render._run("-f", "concat", "-safe", 0, "-i", lst, "-c", "copy", "-movflags", "+faststart", out_path)
     return out_path

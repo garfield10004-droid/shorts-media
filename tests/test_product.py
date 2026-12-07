@@ -110,3 +110,18 @@ def test_run_product_without_images_exits_1(tmp_path):
     make_dir(tmp_path / "products", n=0)
     r = run_cli(tmp_path, "--product", "123", "--dry")
     assert r.returncode == 1 and "::error::" in r.stdout
+
+
+def test_load_item_reads_korean_info_under_non_utf8_locale(tmp_path):
+    """Windows(cp949)처럼 기본 인코딩이 UTF-8이 아니어도 한글 info.json 을 읽는다."""
+    d = tmp_path / "products" / "1"; d.mkdir(parents=True)
+    Image.new("RGB", (50, 50)).save(d / "01.jpg")
+    (d / "info.json").write_text(json.dumps({"name": "한글 상품명", "price": 1000}, ensure_ascii=False),
+                                 encoding="utf-8")
+    code = ("import sys; sys.path.insert(0, %r); from pipeline import product; "
+            "print(product.load_item('1', root=%r)['name'])" % (str(REPO), str(tmp_path / "products")))
+    env = {**os.environ, "LC_ALL": "C", "PYTHONUTF8": "0", "PYTHONCOERCECLOCALE": "0", "PYTHONIOENCODING": "utf-8"}
+    r = subprocess.run([sys.executable, "-X", "utf8=0", "-c", code], env=env, capture_output=True, text=True,
+                       encoding="utf-8")
+    assert r.returncode == 0, r.stderr[-500:]
+    assert "한글 상품명" in r.stdout
