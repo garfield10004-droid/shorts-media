@@ -86,5 +86,27 @@
    "YouTube"
   ],
   "youtube_id": "y6uYPr3Bd00"
+ },
+ {
+  "stamp": "2026-12-07_1250",
+  "date": "2026-12-07",
+  "kind": "react",
+  "title": "10분 전에 푼 이어폰, 왜 매듭이 3개일까",
+  "hook": "10분 전에 풀었는데 매듭이 3개예요",
+  "hook_score": 50.6,
+  "verdict": "OK",
+  "flags": [],
+  "checks": {
+   "LENGTH": 100.0,
+   "SPECIFICITY": 100.0,
+   "STAKES": 20.0,
+   "FRONTLOAD": 100.0,
+   "ADDRESS": 35.0
+  },
+  "scenes": 8,
+  "platforms": [
+   "YouTube"
+  ],
+  "youtube_id": "i8v3ZINTduA"
  }
 ]
