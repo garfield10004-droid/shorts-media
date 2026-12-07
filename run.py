@@ -13,6 +13,13 @@ stamp = dt.datetime.now().strftime("%Y-%m-%d_%H%M")
 out = pathlib.Path("out"); out.mkdir(exist_ok=True)
 vid = out / f"{stamp}.mp4"
 
+if not a.dry:  # 우리 영상 조회수 갱신 + 상위 영상 공통점 분석(data/insights.json) → 대본 프롬프트에 반영
+    try:
+        from pipeline import perf
+        perf.report(perf.update())
+    except Exception as e:
+        print("성과 분석 건너뜀:", str(e)[:300])
+
 item = None
 if a.travel:
     from pipeline import travel
