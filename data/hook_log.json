@@ -20,5 +20,27 @@
    "YouTube"
   ],
   "youtube_id": "x2Ehz3zcuzQ"
+ },
+ {
+  "stamp": "2026-12-07_0355",
+  "date": "2026-12-07",
+  "kind": "life",
+  "title": "시험 날 지하철에서 20분간 엉뚱한 줄만 풀었습니다",
+  "hook": "시험 날 20분을 엉뚱한 줄에 썼어요",
+  "hook_score": 50.6,
+  "verdict": "OK",
+  "flags": [],
+  "checks": {
+   "LENGTH": 100.0,
+   "SPECIFICITY": 100.0,
+   "STAKES": 20.0,
+   "FRONTLOAD": 100.0,
+   "ADDRESS": 35.0
+  },
+  "scenes": 8,
+  "platforms": [
+   "YouTube"
+  ],
+  "youtube_id": "nB0NcDntBP4"
  }
 ]
