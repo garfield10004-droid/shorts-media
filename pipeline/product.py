@@ -25,7 +25,8 @@ def load_item(pid, root="products"):
     if not imgs:
         raise ValueError(f"사진이 없습니다: {d} (png/jpg/jpeg/webp)")
     return {"id": f"product:{pid}", "name": info["name"], "price": info.get("price"),
-            "link": info.get("link") or "", "partner": info.get("partner", "coupang"), "images": imgs}
+            "link": info.get("link") or "", "partner": info.get("partner", "coupang"), "images": imgs,
+            "cutout": bool(info.get("cutout"))}
 
 
 def _won(price):
@@ -73,15 +74,45 @@ def _wrap_words(d, text, font, maxw):
     return lines + ([cur] if cur else [])
 
 
+def cutout_image(path):
+    """rembg 로 사진 배경을 지운 RGBA PNG 를 `_cutout/` 에 만들어 두고(이미 있으면 재사용) 그 경로를 돌려준다."""
+    path = pathlib.Path(path)
+    out = path.parent / "_cutout" / f"{path.stem}.png"
+    if out.exists():
+        return out
+    try:
+        from rembg import remove
+    except ImportError as e:
+        raise RuntimeError('배경 제거에는 rembg 가 필요합니다: pip install "rembg[cpu]"') from e
+    out.parent.mkdir(exist_ok=True)
+    remove(Image.open(path).convert("RGB")).save(out)
+    return out
+
+
+def _clean_background():
+    """배경이 지워진 사진 아래에 까는 밝은 세로 그라데이션."""
+    top, bot = (250, 250, 252), (222, 226, 236)
+    col = Image.new("RGB", (1, H))
+    col.putdata([tuple(int(top[i] + (bot[i] - top[i]) * y / (H - 1)) for i in range(3)) for y in range(H)])
+    return col.resize((W, H))
+
+
 def _photo_layer(image_path):
-    """흐린 확대 배경 + 가로 맞춤 전경(줌이 걸리는 레이어, 글자 없음)."""
-    src = Image.open(image_path).convert("RGB")
-    bg = src.resize((W, H), Image.LANCZOS).filter(ImageFilter.GaussianBlur(40))
-    bg = Image.blend(bg, Image.new("RGB", (W, H), (0, 0, 0)), 0.35)
+    """줌이 걸리는 레이어(글자 없음). 투명 영역이 있는 사진(배경 제거본)은 깨끗한 그라데이션 위에,
+    그렇지 않으면 같은 사진을 키워 흐리게 만든 배경 위에 가로 맞춤으로 얹는다."""
+    raw = Image.open(image_path)
+    cut = raw.mode in ("RGBA", "LA") and raw.getchannel("A").getextrema()[0] < 255
+    src = raw.convert("RGBA" if cut else "RGB")
+    if cut:
+        bg = _clean_background()
+    else:
+        bg = src.resize((W, H), Image.LANCZOS).filter(ImageFilter.GaussianBlur(40))
+        bg = Image.blend(bg, Image.new("RGB", (W, H), (0, 0, 0)), 0.35)
     fg_h = min(int(src.height * W / src.width), 1300)
     fg = src.resize((int(src.width * fg_h / src.height), fg_h), Image.LANCZOS) if src.width * fg_h / src.height <= W \
         else src.resize((W, int(src.height * W / src.width)), Image.LANCZOS)
-    bg.paste(fg, ((W - fg.width) // 2, 330 + (1300 - fg.height) // 2))
+    pos = ((W - fg.width) // 2, 330 + (1300 - fg.height) // 2)
+    bg.paste(fg, pos, fg if cut else None)
     return bg
 
 
@@ -121,6 +152,8 @@ def build(item, script, out_path, silent=False):
     clips = []
     for i, sc in enumerate(script["scenes"]):
         img = imgs[0] if i == n - 1 else imgs[min(max(i - 1, 0), len(imgs) - 1)]
+        if item.get("cutout"):
+            img = cutout_image(img)
         photo, txt, aud, clip = work / f"{i}.png", work / f"{i}_t.png", work / f"{i}.mp3", work / f"{i}.mp4"
         _photo_layer(img).save(photo)
         _text_layer(sc["caption"], _won(item["price"]) if item.get("price") and 0 < i < n - 1 else None).save(txt)

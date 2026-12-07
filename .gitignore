@@ -4,3 +4,13 @@ out/
 clips_pool/
 
 data/ig_session.json
+
+# 상품 사진(판매자 저작물)은 깃에 올리지 않는다. info.json 만 추적.
+products/*/*.png
+products/*/*.jpg
+products/*/*.jpeg
+products/*/*.webp
+products/*/*.jfif
+products/*/*.avif
+products/*/_cutout/
+products/*/_excluded/

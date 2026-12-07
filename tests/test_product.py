@@ -179,3 +179,53 @@ def test_disclosure_text_stays_fixed_while_photo_zooms(tmp_path):
     first, last = white_in_band(0.1), white_in_band(2.8)
     assert first > 500
     assert abs(first - last) <= first * 0.15
+
+
+def test_load_item_reads_cutout_flag(tmp_path):
+    make_dir(tmp_path, info={"name": "누끼 상품", "cutout": True})
+    assert product.load_item("123", root=tmp_path)["cutout"] is True
+    make_dir(tmp_path, pid="124", info={"name": "일반 상품"})
+    assert product.load_item("124", root=tmp_path)["cutout"] is False
+
+
+def test_photo_layer_transparent_png_uses_clean_background(tmp_path):
+    """배경 제거된(투명) 사진은 흐린 사진 배경이 아니라 단색/그라데이션 배경 위에 얹는다."""
+    src = tmp_path / "c.png"
+    im = Image.new("RGBA", (600, 600), (0, 0, 0, 0))
+    im.paste(Image.new("RGBA", (300, 300), (200, 30, 30, 255)), (150, 150))
+    im.save(src)
+    layer = product._photo_layer(src)
+    assert layer.size == (1080, 1920)
+    assert layer.getpixel((5, 5)) == layer.getpixel((1070, 5))      # 모서리는 같은 깨끗한 배경
+    assert sum(layer.getpixel((5, 5))[:3]) > 600                    # 검정이 아닌 밝은 배경
+    cx, cy = 540, 330 + 650
+    assert layer.getpixel((cx, cy))[0] > 150 and layer.getpixel((cx, cy))[1] < 90   # 한가운데는 신발(빨강)
+
+
+def test_cutout_image_uses_rembg_once_and_caches(tmp_path, monkeypatch):
+    import sys, types
+    calls = []
+    fake = types.ModuleType("rembg")
+    fake.remove = lambda img: calls.append(1) or Image.new("RGBA", img.size, (1, 2, 3, 255))
+    monkeypatch.setitem(sys.modules, "rembg", fake)
+    src = tmp_path / "01.jpg"; Image.new("RGB", (40, 40), "white").save(src)
+    out1 = product.cutout_image(src)
+    out2 = product.cutout_image(src)
+    assert out1 == out2 == tmp_path / "_cutout" / "01.png" and out1.exists()
+    assert len(calls) == 1
+    assert Image.open(out1).mode == "RGBA"
+
+
+def test_cutout_image_without_rembg_explains_install(tmp_path, monkeypatch):
+    import sys
+    monkeypatch.setitem(sys.modules, "rembg", None)   # import 실패
+    src = tmp_path / "01.jpg"; Image.new("RGB", (40, 40), "white").save(src)
+    with pytest.raises(RuntimeError, match="pip install"):
+        product.cutout_image(src)
+
+
+def test_load_item_ignores_cutout_and_excluded_subfolders(tmp_path):
+    d = make_dir(tmp_path, n=2)
+    (d / "_cutout").mkdir(); Image.new("RGBA", (10, 10)).save(d / "_cutout" / "00.png")
+    (d / "_excluded").mkdir(); Image.new("RGB", (10, 10)).save(d / "_excluded" / "99.png")
+    assert len(product.load_item("123", root=tmp_path)["images"]) == 2
