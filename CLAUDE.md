@@ -15,6 +15,7 @@
 - 데이터: `data/travel_{queue,done,keywords}.json`, `data/shop.json` → `shop/index.html`
 - 공개 페이지(GitHub Pages, main 루트): https://garfield10004-droid.github.io/shorts-media/ , 상품 모음 `/shop/`, 개인정보처리방침 `/privacy.html`(OAuth 동의 화면용)
 - 테스트: `python -m pytest -q tests`
+- 성과 루프(`pipeline/perf.py`): 매 실행 시작 때 `hook_log.json`의 youtube_id 조회수를 API 키로 모아 `data/perf.json`(날짜별 스냅숏) → 업로드 3일차 조회수로 상위 30%와 나머지를 비교해 `data/insights.json` → `script.py` 대본 프롬프트에 붙인다. 측정 6편 미만이면 반영 안 함. 수동: `python -m pipeline.perf`.
 
 ## 인증 (자주 막히는 곳)
 - Google OAuth 클라이언트 "shorts-youtube"(GCP 프로젝트 korea-blog, ID 끝 `…9g1pgu`). 동의 화면은 **프로덕션 게시**(7일 만료 없음).

@@ -71,6 +71,16 @@ def _ask(prompt, max_tokens=6000, tries=3):
     return ask_json(prompt, max_tokens=max_tokens, tries=tries)
 
 
+def _own_perf(kind):
+    """우리 채널 조회수 분석 결과(data/insights.json) 문단. 없거나 표본 부족이면 빈 문자열."""
+    try:
+        from pipeline import perf
+        return perf.prompt_block(kind)
+    except Exception as e:
+        print("성과 분석 불러오기 실패(무시):", e)
+        return ""
+
+
 def _finalize_hook(best, pool):
     """후보별 훅 점수를 선택 프롬프트에 참고로 주고, 최종 훅 점수를 대본에 기록한다."""
     from pipeline import hookscore
@@ -86,14 +96,15 @@ def generate_from_template(tpl, slot, style="stock"):
     RULES, SCHEMA = (COMIC_RULES, COMIC_SCHEMA) if style == "comic" else (globals()["RULES"], globals()["SCHEMA"])
     ctx = json.dumps({k: tpl.get(k) for k in ("hook_patterns", "themes", "title_style", "caption_style", key)},
                      ensure_ascii=False)
+    own = _own_perf(kind)
     cands = _ask(f"너는 한국어 유튜브 쇼츠 작가다. 어제 인기 영상을 분석한 형식 틀의 후킹·소재·톤을 따라 \'{desc}\'을(를) "
                  f"서로 다른 아이디어로 3개 써라.\n규칙:\n{RULES}\n"
-                 f'JSON만 출력: {{"candidates":[{SCHEMA},{SCHEMA},{SCHEMA}]}}\n틀:\n{ctx}')
+                 f'JSON만 출력: {{"candidates":[{SCHEMA},{SCHEMA},{SCHEMA}]}}\n틀:\n{ctx}{own}')
     pool = cands.get("candidates") or [cands]
     from pipeline import hookscore
     best = _ask("아래 쇼츠 대본 후보 중 첫 3초 훅과 반전이 가장 강한 하나를 골라, 약한 문장과 군더더기를 고쳐 최종본으로 다듬어라. "
                 "훅 점수(참고용 자동 채점)가 낮은 후보는 약점을 고쳐서 써라. "
-                f"규칙을 그대로 지켜라.\n규칙:\n{RULES}\n훅 점수:\n{hookscore.hints(pool)}\n"
+                f"규칙을 그대로 지켜라.\n규칙:\n{RULES}\n훅 점수:\n{hookscore.hints(pool)}\n{own}\n"
                 f"JSON만 출력(후보 래퍼 없이 하나): {SCHEMA}\n후보:\n" + json.dumps(pool, ensure_ascii=False))
     assert 4 <= len(best["scenes"]) <= 9, "장면 수 이상"
     _finalize_hook(best, pool)
@@ -150,13 +161,14 @@ def generate_travel(item, style="comic"):
                       if not l.startswith("- 마지막 장면에서만")) + "\n" + TRAVEL_EXTRA
     facts = json.dumps({k: item.get(k) for k in ("name", "price", "points", "region", "desc") if item.get(k)},
                        ensure_ascii=False)
+    own = _own_perf("travel")
     cands = _ask("너는 한국어 여행 상품 쇼츠 작가다. 아래 상품을 소개하는 쇼츠 대본 후보를 서로 다른 훅으로 3개 써라.\n"
-                 f"규칙:\n{rules}\nJSON만 출력: {{\"candidates\":[{COMIC_SCHEMA},{COMIC_SCHEMA},{COMIC_SCHEMA}]}}\n상품 정보:\n{facts}")
+                 f"규칙:\n{rules}\nJSON만 출력: {{\"candidates\":[{COMIC_SCHEMA},{COMIC_SCHEMA},{COMIC_SCHEMA}]}}\n상품 정보:\n{facts}{own}")
     pool = cands.get("candidates") or [cands]
     from pipeline import hookscore
     best = _ask("아래 후보 중 첫 3초 훅이 가장 강한 하나를 골라 다듬되, 상품 정보에 없는 사실이 있으면 삭제하라. "
                 "훅 점수(참고용 자동 채점)가 낮은 후보는 약점을 고치되 새 사실을 만들지 마라. "
-                f"규칙:\n{rules}\n훅 점수:\n{hookscore.hints(pool)}\n"
+                f"규칙:\n{rules}\n훅 점수:\n{hookscore.hints(pool)}\n{own}\n"
                 f"JSON만 출력(래퍼 없이 하나): {COMIC_SCHEMA}\n상품 정보:\n{facts}\n후보:\n"
                 + json.dumps(pool, ensure_ascii=False))
     assert 4 <= len(best["scenes"]) <= 9, "장면 수 이상"
