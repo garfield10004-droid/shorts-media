@@ -130,5 +130,27 @@
    "YouTube"
   ],
   "youtube_id": "dxeaRsRplB4"
+ },
+ {
+  "stamp": "2026-12-08_0821",
+  "date": "2026-12-08",
+  "kind": "travel",
+  "title": "여행 경비 10만원, 5천원 아끼는 방법",
+  "hook": "여행 경비 10만원, 왜 늘 모자랄까?",
+  "hook_score": 94.8,
+  "verdict": "STRONG",
+  "flags": [],
+  "checks": {
+   "LENGTH": 100.0,
+   "SPECIFICITY": 100.0,
+   "STAKES": 100.0,
+   "FRONTLOAD": 100.0,
+   "ADDRESS": 90.0
+  },
+  "scenes": 8,
+  "platforms": [
+   "YouTube"
+  ],
+  "youtube_id": "vg1PDsprVQ8"
  }
 ]
