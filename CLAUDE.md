@@ -5,7 +5,7 @@
 ## 구성 (GitHub Actions, main 브랜치에서만 예약 실행)
 | 워크플로 | 일정(KST) | 하는 일 |
 |---|---|---|
-| `daily.yml` (daily-shorts) | 12/18/21시 | 트렌드 웹툰 쇼츠 → YouTube |
+| `daily.yml` (daily-shorts) | 13:30/18/21시 | 트렌드 웹툰 쇼츠 → YouTube |
 | `travel.yml` (travel-shorts) | 16시 | 쿠팡 여행 상품 검색 → 웹툰 쇼츠 → YouTube → `shop/` 상품 모음 갱신 |
 | `blog.yml` (blogger-post) | 월·수·금 10시 | 영어 여행 블로그 "Korea On My List"(Blogger) 글 + Pixabay 대표 이미지 |
 | `check-tokens.yml` | 매일 08:30 | YT/BLOG refresh token 생존·권한 점검(실패 시 메일) |
@@ -24,7 +24,7 @@
 - 사용자에게 비밀값을 채팅에 붙여 넣으라고 하지 말 것. Playground 캡처는 왼쪽만.
 
 ## 규칙
-- 업로드 예약(워크플로 cron·PC 자동화)을 추가·변경하기 전에 `python -m pipeline.schedule_check --suggest`로 빈 시각을 확인하고 `data/schedule.json`에 적는다. 서로 60분 안에 겹치면 CI(`schedule-check`)가 실패한다. PC 자동화(`pc-automation`)의 실제 시각은 아직 비어 있으니 알게 되면 채운다.
+- 업로드 예약(워크플로 cron·PC 자동화)을 추가·변경하기 전에 `python -m pipeline.schedule_check --suggest`로 빈 시각을 확인하고 `data/schedule.json`에 적는다. 서로 60분 안에 겹치면 CI(`schedule-check`)가 실패한다. PC 신발 업로드(약 12:10·19:40 KST)는 `pc-shoes-*`로 등록돼 있다(실제 시각이 바뀌면 고칠 것).
 - 테스트 통과한 변경은 main에 바로 push 해도 됨(사용자 상시 허락). PR은 요청 시에만.
 - `garfield10004-droid/shop-links`(신발 상품 페이지)와 PC의 신발 자동화는 **건드리지 않는다**(별도 PC 세션 담당).
 - 상품 링크는 쿠팡 파트너스 추적 링크(수익 발생 지점). 대가성 문구 필수. 인포크링크는 쓰지 않음(자체 `shop/` 페이지가 대체).

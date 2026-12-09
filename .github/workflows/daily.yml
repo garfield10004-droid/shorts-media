@@ -1,7 +1,7 @@
 name: daily-shorts
 on:
   schedule:
-    - cron: "0 3 * * *"   # 12:00 KST  슬롯1 생활 에피소드
+    - cron: "30 4 * * *"  # 13:30 KST  슬롯1 생활 에피소드 (PC 신발 12:10과 60분 이상 간격)
     - cron: "0 9 * * *"   # 18:00 KST  슬롯2 애니 풍 오리지널
     - cron: "0 12 * * *"  # 21:00 KST  슬롯3 해설형
   workflow_dispatch:
