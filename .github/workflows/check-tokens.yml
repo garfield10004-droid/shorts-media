@@ -2,7 +2,7 @@ name: check-tokens
 on:
   workflow_dispatch:
   schedule:
-    - cron: "30 23 * * *"   # 매일 08:30 KST: 결과를 data/token_status.json 에 남김 → 09시 채팅 알림 루틴이 읽음
+    - cron: "30 21 * * *"   # 매일 06:30 KST(GitHub 지연으로 실제는 7시 반쯤): data/token_status.json 저장 → 08:52 채팅 알림 루틴이 읽음
 permissions:
   contents: write
 jobs:
