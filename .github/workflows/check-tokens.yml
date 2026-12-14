@@ -2,9 +2,9 @@ name: check-tokens
 on:
   workflow_dispatch:
   schedule:
-    - cron: "30 23 * * *"   # 매일 08:30 KST: 토큰이 끊기면 실패 메일로 미리 알림
+    - cron: "30 23 * * *"   # 매일 08:30 KST: 결과를 data/token_status.json 에 남김 → 09시 채팅 알림 루틴이 읽음
 permissions:
-  contents: read
+  contents: write
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -13,7 +13,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - run: pip install requests
+      - run: pip install requests "anthropic>=0.40"
       - name: 토큰 점검
         env:
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
@@ -27,4 +27,12 @@ jobs:
           TIKTOK_REFRESH_TOKEN: ${{ secrets.TIKTOK_REFRESH_TOKEN }}
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: python -m pipeline.checktokens
+      - name: 점검 결과 저장
+        if: always()
+        run: |
+          git config user.name shorts-bot; git config user.email bot@users.noreply.github.com
+          git add data/token_status.json && git commit -qm "token status $(date -u +%F)" || exit 0
+          for i in 1 2 3; do git pull --rebase -q && git push -q && exit 0; sleep 5; done
+          echo "::warning::점검 결과를 저장하지 못했습니다"

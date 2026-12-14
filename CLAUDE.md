@@ -8,7 +8,7 @@
 | `daily.yml` (daily-shorts) | 13:30시 (18·21시는 12/14 업로드 간격 규칙으로 끔) | 트렌드 웹툰 쇼츠 → YouTube |
 | `travel.yml` (travel-shorts) | 16시 | 쿠팡 여행 상품 검색 → 웹툰 쇼츠 → YouTube → `shop/` 상품 모음 갱신 |
 | `blog.yml` (blogger-post) | 월·수·금 10시 | 영어 여행 블로그 "Korea On My List"(Blogger) 글 + Pixabay 대표 이미지 |
-| `check-tokens.yml` | 매일 08:30 | YT/BLOG refresh token 생존·권한 점검(실패 시 메일) |
+| `check-tokens.yml` (토큰 관리봇) | 매일 08:30 | YT/BLOG/TikTok/인스타 토큰 + Claude API 크레딧(작은 시험 호출) 점검 → `data/token_status.json` 저장. 실패해도 빨간 X 안 냄(매일 실패 메일 방지). 09시 채팅 루틴이 `alert`가 true인 날만 알림(새 문제, 또는 같은 문제 3일마다) |
 
 - 진입점: `run.py` (`--slot N`, `--travel`, `--dry`, `--no-upload`), 블로그는 `python -m pipeline.blog`.
 - 주요 모듈: `pipeline/{script,comic,coupang,travel,shop,upload,blog,blogimage,checktokens}.py`
