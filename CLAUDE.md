@@ -15,6 +15,7 @@
 - 데이터: `data/travel_{queue,done,keywords}.json`, `data/shop.json` → `shop/index.html`
 - 공개 페이지(GitHub Pages, main 루트): https://garfield10004-droid.github.io/shorts-media/ , 상품 모음 `/shop/`, 개인정보처리방침 `/privacy.html`(OAuth 동의 화면용)
 - 테스트: `python -m pytest -q tests`
+- **미리 쓴 대본(API 크레딧 없이 운영)**: 매일 아침 Claude 루틴(구독 사용량)이 `python -m pipeline.ready prompt daily|travel` 지시문대로 `data/ready/YYYY-MM-DD-{daily,travel}.json`(한국 날짜)을 쓰고 `python -m pipeline.ready check FILE` 통과 후 main 에 push. 봇은 파일이 있으면 API 대신 쓰고(`pipeline/ready.py`), 없거나 형식이 틀리면 기존처럼 API. 업로드까지 끝나야 `data/ready/used/`로 옮김. 여행은 대본의 `item_id`가 대기열 첫 상품과 같아야 쓰므로, 봇이 다음 상품을 `data/travel_queue.json`에 미리 담아 둔다. 블로그는 아직 API 방식(워크플로 꺼져 있음).
 
 ## 인증 (자주 막히는 곳)
 - Google OAuth 클라이언트 "shorts-youtube"(GCP 프로젝트 korea-blog, ID 끝 `…9g1pgu`). 동의 화면은 **프로덕션 게시**(7일 만료 없음).

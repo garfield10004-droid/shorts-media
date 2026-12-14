@@ -47,7 +47,14 @@ def next_item(search=None):
     todo = [i for i in q if _id(i) not in done]
     if not todo and search:
         todo = refill(search)
+        if todo:  # 대기열에 남겨 두면 실패해도 다음 날 아침 루틴이 이 상품으로 대본을 쓸 수 있다
+            QUEUE.write_text(json.dumps(q + todo, ensure_ascii=False, indent=1))
     return todo[0] if todo else None
+
+
+def prefetch(search):
+    """대기열에 아직 안 만든 상품이 없으면 하나 채워 둔다(아침 루틴용)."""
+    return next_item(search)
 
 
 def mark_done(item):

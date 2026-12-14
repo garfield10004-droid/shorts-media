@@ -27,14 +27,23 @@ if a.travel:
 if a.dry:  # 키 없이 렌더만 점검
     s = json.loads(pathlib.Path("data/comic_sample.json" if a.style == "comic" else "data/sample_script.json").read_text())
 elif a.travel:
-    s = scr.generate_travel(item)
+    from pipeline import ready
+    s = ready.take("travel", item) or scr.generate_travel(item)
 else:
     if a.style == "comic" and not a.slot:
         a.slot = 1  # 웹툰 모드는 형식 틀 기반 대본만 지원
-    if a.slot:
+    s = None
+    if a.slot == 1 and a.style == "comic":  # 아침 루틴이 미리 써 둔 대본이 있으면 API 대신 사용
+        from pipeline import ready
+        s = ready.take("daily")
+        if s:
+            try:  # 다음 루틴이 쓸 인기 영상 데이터는 계속 쌓는다
+                research.collect_daily()
+            except Exception as e:
+                print("인기 영상 수집 실패(대본은 미리 쓴 것 사용):", e)
+    if a.slot and not s:
         from pipeline import analyze
         tpl = analyze.load_or_build(research.collect_daily)
-        s = None
         if a.slot == 2 and a.style == "stock":  # 허락받은 클립이 3개 이상이면 그걸로, 아니면 스톡으로
             from pipeline import pool
             clips = pool.usable()
@@ -44,7 +53,7 @@ else:
                 except Exception as e:
                     print("허락 클립 에피소드 실패, 스톡으로 대체:", e)
         s = s or scr.generate_from_template(tpl, a.slot, a.style)
-    else:
+    elif not s:
         s = scr.generate(research.collect())
 if item:
     link, pname = item.get("link", ""), item["name"]
@@ -116,6 +125,10 @@ except Exception as e:
     print("훅 점수 기록 실패:", e)
 if item:
     travel.mark_done(item)
+    try:  # 다음 상품을 대기열에 미리 넣어 두면 아침 루틴이 그 상품으로 대본을 쓴다
+        travel.prefetch(coupang.search)
+    except Exception as e:
+        print("다음 여행 상품 미리 담기 실패:", e)
 if link:
     from pipeline.travel import stable_id
     yt = results.get("YouTube")
@@ -125,4 +138,7 @@ if link:
               "video": yt if str(yt or "").startswith("http") else None})
     shop.render()
     print("상품 모음 갱신:", shop_url or "shop/index.html")
+if s.get("ready_file"):  # 올라간 뒤에만 '사용함'으로 옮긴다(실패하면 다음 실행에서 다시 씀)
+    from pipeline import ready
+    ready.mark_used(s)
 print("업로드 완료:", ", ".join(x.strip() for x in uploaded))
