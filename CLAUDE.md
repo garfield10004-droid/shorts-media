@@ -5,7 +5,7 @@
 ## 구성 (GitHub Actions, main 브랜치에서만 예약 실행)
 | 워크플로 | 일정(KST) | 하는 일 |
 |---|---|---|
-| `daily.yml` (daily-shorts) | 13:30/18/21시 | 트렌드 웹툰 쇼츠 → YouTube |
+| `daily.yml` (daily-shorts) | 13:30시 (18·21시는 12/14 업로드 간격 규칙으로 끔) | 트렌드 웹툰 쇼츠 → YouTube |
 | `travel.yml` (travel-shorts) | 16시 | 쿠팡 여행 상품 검색 → 웹툰 쇼츠 → YouTube → `shop/` 상품 모음 갱신 |
 | `blog.yml` (blogger-post) | 월·수·금 10시 | 영어 여행 블로그 "Korea On My List"(Blogger) 글 + Pixabay 대표 이미지 |
 | `check-tokens.yml` | 매일 08:30 | YT/BLOG refresh token 생존·권한 점검(실패 시 메일) |
