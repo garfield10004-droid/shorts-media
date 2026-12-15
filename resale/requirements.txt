@@ -1,0 +1,4 @@
+openpyxl>=3.1
+requests>=2.31
+playwright>=1.45     # 쿠팡·네이버 읽기, 장바구니 담기, 구매확정 (지니 님 PC 의 크롬)
+anthropic>=1.0       # 선택: 영어·일본어 제목 자동 번역 (--translate)

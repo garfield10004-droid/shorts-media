@@ -1,0 +1,74 @@
+{
+  "qoo10": {
+    "api_key": "",
+    "user_id": "",
+    "password": "",
+    "cert_key": "",
+    "shipping_no": "",
+    "available_date_type": "0",
+    "available_date_value": "3",
+    "expire_days": 365,
+    "contact_info": "",
+    "brand_no": "",
+    "keyword": "韓国直送,韓国",
+    "shipping_corp": "Qxpress"
+  },
+  "shopee": {
+    "host": "https://partner.shopeemobile.com",
+    "partner_id": "",
+    "partner_key": "",
+    "main_account_id": "",
+    "merchant_id": "",
+    "access_token": "",
+    "refresh_token": "",
+    "redirect_url": "https://garfield10004-droid.github.io/shorts-media/",
+    "global_currency": "KRW",
+    "days_to_ship": 3,
+    "dimension": {
+      "package_length": 20,
+      "package_width": 15,
+      "package_height": 10
+    },
+    "regions": {
+      "SG": {
+        "shop_id": "",
+        "market": "shopee",
+        "logistic_ids": [],
+        "use_english_title": true
+      }
+    }
+  },
+  "categories": {
+    "화장품": {
+      "qoo10_category": "",
+      "shopee_category_id": "",
+      "brand_id": 0,
+      "brand_name": "NoBrand",
+      "attribute_list": []
+    },
+    "식품": {
+      "qoo10_category": "",
+      "shopee_category_id": "",
+      "brand_id": 0,
+      "brand_name": "NoBrand",
+      "attribute_list": []
+    }
+  },
+  "default_weight_g": {
+    "화장품": 300,
+    "식품": 500
+  },
+  "upload_flags": {
+    "qoo10": true,
+    "shopee": true,
+    "amazon": false
+  },
+  "delay_seconds": 1.5,
+  "files": {
+    "products": "상품목록.xlsx",
+    "orders": "주문관리.xlsx"
+  },
+  "chrome_profile": "state/chrome-profile",
+  "order_days": 7,
+  "source_rates": {}
+}

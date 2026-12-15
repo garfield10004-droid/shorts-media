@@ -4,3 +4,10 @@ out/
 clips_pool/
 
 data/ig_session.json
+
+# 해외 리셀 프로그램: 키·로그인·개인 엑셀은 지니 님 PC 에만
+resale/settings.json
+resale/state/
+resale/backup/
+resale/out/
+resale/*.xlsx
