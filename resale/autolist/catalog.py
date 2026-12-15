@@ -41,13 +41,14 @@ HEADERS = {
     "큐텐 올리기": "up_qoo10",
     "쇼피 올리기": "up_shopee",
     "아마존 올리기": "up_amazon",
+    "아마존 ASIN": "asin",
     "등록 결과": "result",
     "국내 배송비(원)": "domestic_ship",
     "마진율 직접 입력": "margin",
     "수집 메모": "memo",
 }
 # 수집기가 새로 붙이는 열(없으면 끝에 추가)
-EXTRA_HEADERS = ["국내 배송비(원)", "마진율 직접 입력", "수집 메모"]
+EXTRA_HEADERS = ["국내 배송비(원)", "마진율 직접 입력", "수집 메모", "아마존 ASIN"]
 
 
 @dataclass
@@ -68,11 +69,12 @@ class Product:
     option_name: str = ""
     option_values: list = field(default_factory=list)
     stock: int = 10
-    upload: dict = field(default_factory=lambda: {"qoo10": True, "shopee": True, "amazon": False})
+    upload: dict = field(default_factory=lambda: {"qoo10": True, "shopee": True, "amazon": True})
     result: str = ""
     domestic_ship: float | None = None
     margin: float | None = None
     memo: str = ""
+    asin: str = ""                 # 아마존 기존 상품 번호 (amazon-find 로 찾기)
     row: int | None = None
 
     @property
@@ -141,9 +143,9 @@ def _row_to_product(vals, hmap) -> Product | None:
         option_name=_s(g("option_name")), option_values=_split(g("option_values")),
         stock=int(stock) if stock is not None else 10,
         upload={"qoo10": _yn(g("up_qoo10"), True), "shopee": _yn(g("up_shopee"), True),
-                "amazon": _yn(g("up_amazon"), False)},
+                "amazon": _yn(g("up_amazon"), True)},
         result=_s(g("result")), domestic_ship=_num(g("domestic_ship")), margin=_num(g("margin")),
-        memo=_s(g("memo")),
+        memo=_s(g("memo")), asin=_s(g("asin")),
     )
 
 
@@ -310,6 +312,22 @@ def write_results(path: str | Path, results: dict) -> None:
     wb.save(path)
 
 
+def write_column(path: str | Path, field_name: str, values: dict) -> None:
+    """sku → 값을 상품목록의 한 칸(예: asin)에 적는다. 칸이 없으면 만든다."""
+    import openpyxl
+    path = Path(path)
+    _backup(path)
+    wb = openpyxl.load_workbook(path)
+    ws = wb[LIST_SHEET] if LIST_SHEET in wb.sheetnames else wb.active
+    hmap = _ensure_headers(ws)
+    col = hmap[field_name] + 1
+    for r in range(2, ws.max_row + 1):
+        sku = _s(ws.cell(r, hmap["sku"] + 1).value)
+        if sku in values:
+            ws.cell(r, col, values[sku])
+    wb.save(path)
+
+
 def next_sku(existing: list[str], prefix: str = "K") -> str:
     nums = [int(s[len(prefix):]) for s in existing if s.startswith(prefix) and s[len(prefix):].isdigit()]
     return f"{prefix}{(max(nums) + 1) if nums else 1:03d}"
@@ -351,7 +369,7 @@ def append_products(path: str | Path, products: list[Product]) -> None:
             "option_values": "|".join(p.option_values), "stock": p.stock,
             "up_qoo10": "Y" if p.upload.get("qoo10") else "N", "up_shopee": "Y" if p.upload.get("shopee") else "N",
             "up_amazon": "Y" if p.upload.get("amazon") else "N", "domestic_ship": p.domestic_ship,
-            "margin": p.margin, "memo": p.memo,
+            "margin": p.margin, "memo": p.memo, "asin": p.asin,
         }
         for fld, v in vals.items():
             if fld in hmap and v not in (None, ""):

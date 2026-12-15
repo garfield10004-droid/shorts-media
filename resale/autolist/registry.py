@@ -27,6 +27,7 @@ SOURCES = {
 MARKETS = {
     "qoo10": {"name": "큐텐", "country": "JP"},
     "shopee": {"name": "쇼피", "country": "SG"},
+    "amazon": {"name": "아마존", "country": "US"},
     # 예) "coupang_wing": {"name": "쿠팡", "country": "KR"},
 }
 

@@ -8,6 +8,7 @@ from datetime import datetime
 from decimal import Decimal, ROUND_CEILING
 from pathlib import Path
 
+from . import amazon as az
 from . import qoo10 as q
 from . import shopee as sp
 from .pricing import PricingConfig, compute
@@ -61,6 +62,23 @@ def check_shopee(p, cfg: dict) -> list[str]:
     return probs
 
 
+def check_amazon(p, cfg: dict) -> list[str]:
+    probs = []
+    if not p.asin:
+        probs.append("아마존 ASIN 없음(amazon-find 로 찾기)")
+    if not p.price_krw:
+        probs.append("국내가 없음")
+    if not cfg["amazon"].get("seller_id"):
+        probs.append("아마존 셀러 ID 없음")
+    return probs
+
+
+def amazon_from_cfg(cfg: dict):
+    a = cfg["amazon"]
+    return az.AmazonClient(a["client_id"], a["client_secret"], a["refresh_token"], a["seller_id"],
+                           a.get("marketplace_id", az.US), host=a.get("host", az.HOST_NA))
+
+
 def global_price(p, pricing: PricingConfig, cfg: dict) -> float:
     """한국 셀러 글로벌 상품 가격. 기본은 원화(KRW)로 쇼피 등록가와 같은 금액, 100원 올림."""
     r = compute("shopee", p.price_krw, p.weight_g or 0, pricing, p.margin, p.domestic_ship)
@@ -78,8 +96,8 @@ def _download(url: str) -> bytes:
     return r.content
 
 
-def run(products, pricing: PricingConfig, cfg: dict, markets=("qoo10", "shopee"), live: bool = False,
-        only: set | None = None, limit: int | None = None, qoo10_client=None, shopee_client=None,
+def run(products, pricing: PricingConfig, cfg: dict, markets=("qoo10", "shopee", "amazon"), live: bool = False,
+        only: set | None = None, limit: int | None = None, qoo10_client=None, shopee_client=None, amazon_client=None,
         downloader=_download, state_path: Path = STATE, out_dir: Path = OUT, sleep=time.sleep) -> dict:
     """반환: {sku: 결과 문자열}. live=False 면 아무것도 보내지 않는다."""
     state = load_state(state_path)
@@ -95,6 +113,8 @@ def run(products, pricing: PricingConfig, cfg: dict, markets=("qoo10", "shopee")
         sc = cfg["shopee"]
         shopee_client = sp.ShopeeClient(sc["partner_id"], sc["partner_key"], sc["merchant_id"],
                                         sc["access_token"], sc["refresh_token"], host=sc["host"])
+    if live and "amazon" in markets and amazon_client is None:
+        amazon_client = amazon_from_cfg(cfg)
 
     for p in products:
         if only and p.sku not in only:
@@ -187,6 +207,36 @@ def run(products, pricing: PricingConfig, cfg: dict, markets=("qoo10", "shopee")
                             save_state(state, state_path)
                     except Exception as e:
                         notes.append(f"쇼피 오류: {e}")
+                    sleep(cfg.get("delay_seconds", 1.5))
+
+        # ---------------- 아마존 (기존 ASIN 에 판매 조건 붙이기)
+        if "amazon" in markets and p.upload.get("amazon"):
+            if st.get("amazon"):
+                notes.append(f"아마존 이미 등록 {st['amazon']}")
+            else:
+                probs = check_amazon(p, cfg)
+                price = compute("amazon", p.price_krw or 0, p.weight_g or 0, pricing, p.margin, p.domestic_ship)
+                body = az.build_offer(p, price.price, cfg["amazon"], cfg["amazon"].get("marketplace_id", az.US))
+                if not live:
+                    (dry_dir / f"amazon_{p.sku}.json").write_text(json.dumps(
+                        {"problems": probs, "price_usd": price.price, "profit_krw": round(price.profit_krw),
+                         "body": body}, ensure_ascii=False, indent=2), encoding="utf-8")
+                    notes.append(f"아마존 시험 {price.price:g}USD" + (f" (필요: {', '.join(probs)})" if probs else " 준비됨"))
+                elif probs:
+                    notes.append(f"아마존 건너뜀: {', '.join(probs)}")
+                else:
+                    try:
+                        res = amazon_client.put_offer(p.sku, body)
+                        status = res.get("status", "")
+                        issues = [i.get("message", "") for i in res.get("issues", []) if i.get("severity") == "ERROR"]
+                        if status == "ACCEPTED" and not issues:
+                            st["amazon"] = p.asin
+                            notes.append(f"아마존 등록 {p.asin} ({price.price:g}USD)")
+                            save_state(state, state_path)
+                        else:
+                            notes.append(f"아마존 {status or '거절'}: {'; '.join(issues)[:200]}")
+                    except Exception as e:
+                        notes.append(f"아마존 오류: {e}")
                     sleep(cfg.get("delay_seconds", 1.5))
 
         if not st.get("shopee"):

@@ -38,6 +38,19 @@
       }
     }
   },
+  "amazon": {
+    "client_id": "",
+    "client_secret": "",
+    "refresh_token": "",
+    "seller_id": "",
+    "marketplace_id": "ATVPDKIKX0DER",
+    "host": "https://sellingpartnerapi-na.amazon.com",
+    "handling_days": 5,
+    "shipping_template": "",
+    "carrier_code": "Other",
+    "carrier_name": "Korea Post",
+    "shipping_method": "K-Packet"
+  },
   "categories": {
     "화장품": {
       "qoo10_category": "",
@@ -61,7 +74,7 @@
   "upload_flags": {
     "qoo10": true,
     "shopee": true,
-    "amazon": false
+    "amazon": true
   },
   "delay_seconds": 1.5,
   "files": {

@@ -33,6 +33,14 @@ DEFAULTS = {
             "SG": {"shop_id": "", "market": "shopee", "logistic_ids": [], "use_english_title": True},
         },
     },
+    "amazon": {
+        "client_id": "", "client_secret": "", "refresh_token": "",   # SP-API 앱(LWA) 값
+        "seller_id": "", "marketplace_id": "ATVPDKIKX0DER",           # 미국
+        "host": "https://sellingpartnerapi-na.amazon.com",
+        "handling_days": 5,                # 주문 후 발송까지 걸리는 날
+        "shipping_template": "",           # 셀러센트럴 배송 템플릿 이름(비우면 기본)
+        "carrier_code": "Other", "carrier_name": "Korea Post", "shipping_method": "K-Packet",
+    },
     # 분류(엑셀 '분류' 칸) → 마켓 카테고리 번호
     "categories": {
         "화장품": {"qoo10_category": "", "shopee_category_id": "", "brand_id": 0, "brand_name": "NoBrand",
@@ -42,7 +50,7 @@ DEFAULTS = {
     },
     # 수집할 때 무게를 모르면 쓰는 기본값(g)
     "default_weight_g": {"화장품": 300, "식품": 500},
-    "upload_flags": {"qoo10": True, "shopee": True, "amazon": False},
+    "upload_flags": {"qoo10": True, "shopee": True, "amazon": True},
     "delay_seconds": 1.5,
     # 기본 파일(resale/ 폴더 기준). 명령에서 다른 파일을 줄 수도 있다.
     "files": {"products": "상품목록.xlsx", "orders": "주문관리.xlsx"},
@@ -56,7 +64,9 @@ ENV = {
     ("qoo10", "password"): "QOO10_PASSWORD", ("qoo10", "cert_key"): "QOO10_CERT_KEY",
     ("shopee", "partner_id"): "SHOPEE_PARTNER_ID", ("shopee", "partner_key"): "SHOPEE_PARTNER_KEY",
     ("shopee", "merchant_id"): "SHOPEE_MERCHANT_ID", ("shopee", "access_token"): "SHOPEE_ACCESS_TOKEN",
-    ("shopee", "refresh_token"): "SHOPEE_REFRESH_TOKEN", ("shopee", "main_account_id"): "SHOPEE_MAIN_ACCOUNT_ID",
+    ("shopee", "refresh_token"): "SHOPEE_REFRESH_TOKEN",
+    ("amazon", "client_id"): "AMAZON_CLIENT_ID", ("amazon", "client_secret"): "AMAZON_CLIENT_SECRET",
+    ("amazon", "refresh_token"): "AMAZON_REFRESH_TOKEN", ("amazon", "seller_id"): "AMAZON_SELLER_ID", ("shopee", "main_account_id"): "SHOPEE_MAIN_ACCOUNT_ID",
 }
 
 

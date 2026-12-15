@@ -12,7 +12,7 @@ from pathlib import Path
 SHEET = "주문"
 HEADERS = ["마켓", "나라", "주문번호", "주문일", "발송 기한", "sku", "상품명", "옵션", "수량", "판매 금액", "통화",
            "국내 구매 링크", "국내 사이트", "국내 주문 상태", "국내 주문번호", "도착", "송장번호", "발송 처리",
-           "구매확정", "메모"]
+           "구매확정", "메모", "마켓 품목번호"]
 KEY = ("마켓", "주문번호", "sku")
 ARRIVED = {"o", "○", "◯", "y", "yes", "1", "도착", "v", "✓", "✔"}
 
@@ -67,6 +67,21 @@ def from_qoo10(r: dict) -> dict:
         "판매 금액": _g(r, "total", "orderPrice", "OrderPrice"), "통화": "JPY",
         "송장번호": str(_g(r, "TrackingNo", "trackingNo")),
     }
+
+
+def from_amazon(order: dict, items: list[dict]) -> list[dict]:
+    rows = []
+    for it in items:
+        price = (it.get("ItemPrice") or {})
+        rows.append({
+            "마켓": "아마존", "나라": "US", "주문번호": order.get("AmazonOrderId", ""),
+            "주문일": str(order.get("PurchaseDate", ""))[:16].replace("T", " "),
+            "발송 기한": str(order.get("LatestShipDate", ""))[:10],
+            "sku": it.get("SellerSKU", ""), "상품명": it.get("Title", ""), "옵션": "",
+            "수량": int(it.get("QuantityOrdered") or 1), "판매 금액": price.get("Amount", ""),
+            "통화": price.get("CurrencyCode", "USD"), "마켓 품목번호": str(it.get("OrderItemId", "")),
+        })
+    return rows
 
 
 def attach_sources(rows: list[dict], products) -> None:

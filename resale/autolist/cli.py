@@ -43,15 +43,21 @@ def cmd_price(a, cfg):
     prods = catalog.load_products(a.file)
     print(f"마진 {pricing.default_margin:.0%} 기본, 국내 배송비 기본 {pricing.domestic_shipping_krw:,.0f}원, "
           f"포장·발송 {pricing.packing_krw:,.0f}원")
-    print(f"{'sku':6} {'국내가':>8} {'큐텐(엔)':>9} {'이익':>8} {'쇼피(SGD)':>10} {'이익':>8}  상품")
+    print(f"{'sku':6} {'국내가':>8} {'큐텐(엔)':>9} {'이익':>8} {'쇼피(SGD)':>10} {'이익':>8} "
+          f"{'아마존(USD)':>11} {'이익':>8}  상품")
     for p in prods:
         if not p.price_krw:
             print(f"{p.sku:6} {'-':>8}  국내가 없음  {p.name_ko}")
             continue
         qq = compute("qoo10", p.price_krw, p.weight_g or 0, pricing, p.margin, p.domestic_ship)
         ss = compute("shopee", p.price_krw, p.weight_g or 0, pricing, p.margin, p.domestic_ship)
+        try:
+            aa = compute("amazon", p.price_krw, p.weight_g or 0, pricing, p.margin, p.domestic_ship)
+            am = f"{aa.price:11.2f} {aa.profit_krw:8,.0f}"
+        except Exception:
+            am = f"{'-':>11} {'-':>8}"
         print(f"{p.sku:6} {p.price_krw:8,.0f} {qq.price:9,.0f} {qq.profit_krw:8,.0f} {ss.price:10.1f} "
-              f"{ss.profit_krw:8,.0f}  {p.name_ko[:30]}")
+              f"{ss.profit_krw:8,.0f} {am}  {p.name_ko[:30]}")
 
 
 def cmd_collect(a, cfg):
@@ -99,7 +105,7 @@ def cmd_upload(a, cfg):
     from . import uploader
     pricing = catalog.load_pricing(a.file)
     prods = catalog.load_products(a.file)
-    markets = ("qoo10", "shopee") if a.market == "all" else (a.market,)
+    markets = ("qoo10", "shopee", "amazon") if a.market == "all" else (a.market,)
     if a.live:
         print("실제 등록 모드: 마켓에 상품이 올라가요.")
     res = uploader.run(prods, pricing, cfg, markets=markets, live=a.live,
@@ -232,6 +238,38 @@ def _shopee_client(cfg):
     return c
 
 
+def _amazon_client(cfg):
+    a = cfg["amazon"]
+    if not (a["client_id"] and a["refresh_token"]):
+        return None
+    from .uploader import amazon_from_cfg
+    return amazon_from_cfg(cfg)
+
+
+def cmd_amazon_find(a, cfg):
+    """상품목록에서 ASIN 이 빈 상품을 아마존 미국에서 찾아 후보를 보여 주고, --save 면 첫 후보를 적는다."""
+    c = _amazon_client(cfg)
+    if c is None:
+        print("settings.json 에 amazon.client_id / client_secret / refresh_token 을 먼저 넣어 주세요")
+        return 1
+    file = _file(cfg, "products", a.products)
+    found = {}
+    for p in catalog.load_products(file):
+        if p.asin or (a.sku and p.sku not in a.sku):
+            continue
+        q = p.title_en.split("|")[0].strip() if p.title_en else p.name_ko
+        cands = c.find_asin(q, 3)
+        print(f"{p.sku} {q[:50]}")
+        for x in cands:
+            print(f"     {x['asin']}  {x['brand'][:15]:15} {x['title'][:60]}")
+        if cands:
+            found[p.sku] = cands[0]["asin"]
+    if a.save and found:
+        catalog.write_column(file, "asin", found)
+        print(f"첫 후보 ASIN 을 '아마존 ASIN' 칸에 적었어요. 용량·구성이 맞는지 꼭 확인해 주세요: {file}")
+    return 0
+
+
 def _buyer(cfg, live):
     if not live:
         return None
@@ -271,11 +309,12 @@ def cmd_orders(a, cfg):
             orders_file = HERE / "out" / "시험_주문관리.xlsx"
             orders_file.parent.mkdir(exist_ok=True)
     else:
-        q, s = _qoo10_client(cfg), _shopee_client(cfg)
-        if q is None and s is None:
+        q, s, am = _qoo10_client(cfg), _shopee_client(cfg), _amazon_client(cfg)
+        if q is None and s is None and am is None:
             print("마켓 키가 아직 없어요. 시험하려면 --sample 주문.json 을 주세요.")
             return 1
-        new = flows.fetch_orders(cfg, qoo10_client=q, shopee_client=s, days=a.days or cfg["order_days"])
+        new = flows.fetch_orders(cfg, qoo10_client=q, shopee_client=s, amazon_client=am,
+                                 days=a.days or cfg["order_days"])
     buyer = _buyer(cfg, a.live)
     try:
         flows.process_orders(orders_file, _file(cfg, "products", a.products), cfg, new_rows=new,
@@ -296,12 +335,13 @@ def cmd_ship(a, cfg):
     if not orders_file.exists():
         print(f"주문관리표가 없어요: {orders_file}")
         return 1
-    q = s = None
+    q = s = am = None
     if a.live:
-        q, s = _qoo10_client(cfg), _shopee_client(cfg)
+        q, s, am = _qoo10_client(cfg), _shopee_client(cfg), _amazon_client(cfg)
     buyer = _buyer(cfg, a.live)
     try:
-        flows.ship_arrived(orders_file, cfg, qoo10_client=q, shopee_client=s, buyer=buyer, live=a.live)
+        flows.ship_arrived(orders_file, cfg, qoo10_client=q, shopee_client=s, amazon_client=am, buyer=buyer,
+                           live=a.live)
     finally:
         if buyer:
             buyer.close()
@@ -312,7 +352,7 @@ def cmd_ship(a, cfg):
 
 MENU = """
 해외 리셀 프로그램
- 1) 상품 수집 + 등록 (쿠팡·네이버 링크 → 큐텐·쇼피)
+ 1) 상품 수집 + 등록 (쿠팡·네이버 링크 → 큐텐·쇼피·아마존)
  2) 주문 수집 + 국내 주문 (장바구니까지, 결제는 직접)
  3) 도착 확인 → 발송 처리 + 구매확정
  4) 가격표 보기
@@ -348,7 +388,7 @@ def menu(cfg, inp=input):
 
 def main(argv=None, cfg=None):
     argv = sys.argv[1:] if argv is None else argv
-    ap = argparse.ArgumentParser(prog="run.py", description="해외 리셀 통합 프로그램 (큐텐 재팬·쇼피)")
+    ap = argparse.ArgumentParser(prog="run.py", description="해외 리셀 통합 프로그램 (큐텐 재팬·쇼피·아마존 미국)")
     ap.add_argument("--settings", default=None, help="settings.json 경로")
     sub = ap.add_subparsers(dest="cmd")
 
@@ -384,7 +424,7 @@ def main(argv=None, cfg=None):
     s.add_argument("--translate", action="store_true", help="Claude API 로 영어·일본어 제목 채우기")
     s = sub.add_parser("upload")
     s.add_argument("file")
-    s.add_argument("--market", default="all", choices=["all", "qoo10", "shopee"])
+    s.add_argument("--market", default="all", choices=["all", "qoo10", "shopee", "amazon"])
     s.add_argument("--live", action="store_true", help="실제 등록 (없으면 시험)")
     s.add_argument("--sku", nargs="*")
     s.add_argument("--limit", type=int)
@@ -397,6 +437,10 @@ def main(argv=None, cfg=None):
     s.add_argument("code")
     s.add_argument("--main-account-id", dest="main_account_id")
     sub.add_parser("shopee-lookup")
+    s = sub.add_parser("amazon-find", help="아마존 미국에서 상품 번호(ASIN) 찾기")
+    s.add_argument("--products")
+    s.add_argument("--sku", nargs="*")
+    s.add_argument("--save", action="store_true", help="첫 후보를 '아마존 ASIN' 칸에 적기")
 
     a = ap.parse_args(argv)
     cfg = cfg or settings.load(a.settings)
@@ -405,7 +449,8 @@ def main(argv=None, cfg=None):
     fn = {"register": cmd_register, "orders": cmd_orders, "ship": cmd_ship,
           "price": cmd_price, "collect": cmd_collect, "upload": cmd_upload, "export": cmd_export,
           "qoo10-key": cmd_qoo10_key, "qoo10-lookup": cmd_qoo10_lookup, "shopee-auth-url": cmd_shopee_auth_url,
-          "shopee-token": cmd_shopee_token, "shopee-lookup": cmd_shopee_lookup}[a.cmd]
+          "shopee-token": cmd_shopee_token, "shopee-lookup": cmd_shopee_lookup,
+          "amazon-find": cmd_amazon_find}[a.cmd]
     return fn(a, cfg) or 0
 
 

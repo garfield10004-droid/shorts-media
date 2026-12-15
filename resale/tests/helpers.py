@@ -56,8 +56,12 @@ class FakeSession:
                 return v.pop(0) if len(v) > 1 else v[0]
         raise AssertionError(f"예상 못 한 요청 {url}")
 
-    def get(self, url, params=None, timeout=None):
-        self.calls.append(("GET", url, params))
+    def get(self, url, params=None, headers=None, timeout=None):
+        self.calls.append(("GET", url, params, headers))
+        return self._pick(url)
+
+    def request(self, method, url, params=None, data=None, headers=None, timeout=None):
+        self.calls.append((method, url, params, data, headers))
         return self._pick(url)
 
     def post(self, url, data=None, headers=None, timeout=None):

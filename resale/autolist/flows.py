@@ -2,7 +2,7 @@
 
 1) 상품 등록: 쿠팡·네이버 링크(또는 검색어) → 정보 수집 → 가격 계산 → 큐텐·쇼피 등록
 2) 주문 처리: 큐텐·쇼피 새 주문 수집 → 주문관리표에 추가 → 쿠팡·네이버 장바구니에 담기(결제는 지니 님)
-3) 발송 처리: 주문관리표에서 '도착'에 O 표시한 주문 → 큐텐·쇼피 발송 처리(쇼피는 송장 PDF 저장)
+3) 발송 처리: 주문관리표에서 '도착'에 O 표시한 주문 → 큐텐·쇼피·아마존 발송 처리(쇼피는 송장 PDF 저장)
               → 산 곳(쿠팡·네이버)에서 구매확정
 
 live=False(기본)면 마켓·쇼핑몰에 아무것도 보내지 않고, 할 일만 보여 준다.
@@ -64,10 +64,15 @@ def register(file, links, cfg, *, live=False, fetch=None, parse=None, translate=
 
 
 # ================================================================ 2) 주문 처리
-def fetch_orders(cfg, *, qoo10_client=None, shopee_client=None, days=7, now=None) -> list[dict]:
-    """큐텐(발송 요청 상태)·쇼피(READY_TO_SHIP) 새 주문을 모은다."""
+def fetch_orders(cfg, *, qoo10_client=None, shopee_client=None, amazon_client=None, days=7, now=None) -> list[dict]:
+    """큐텐(발송 요청 상태)·쇼피(READY_TO_SHIP)·아마존(Unshipped) 새 주문을 모은다."""
     now = now or datetime.now()
     rows = []
+    if amazon_client is not None:
+        after = (now - timedelta(days=days)).astimezone().strftime("%Y-%m-%dT%H:%M:%S%z")
+        after = after[:-2] + ":" + after[-2:]
+        for o in amazon_client.orders(after):
+            rows += om.from_amazon(o, amazon_client.order_items(o["AmazonOrderId"]))
     if qoo10_client is not None:
         for r in qoo10_client.orders("2", (now - timedelta(days=days)).strftime("%Y%m%d"), now.strftime("%Y%m%d")):
             rows.append(om.from_qoo10(r))
@@ -110,7 +115,7 @@ def process_orders(orders_file, products_file, cfg, *, new_rows, buyer=None, liv
 
 
 # ================================================================ 3) 발송 처리 + 구매확정
-def ship_arrived(orders_file, cfg, *, qoo10_client=None, shopee_client=None, buyer=None, live=False,
+def ship_arrived(orders_file, cfg, *, qoo10_client=None, shopee_client=None, amazon_client=None, buyer=None, live=False,
                  label_dir: Path | None = None, log=print, sleep=time.sleep) -> list[dict]:
     """'도착'에 O 표시한 줄: 마켓 발송 처리 → 국내 구매확정."""
     rows = om.load(orders_file)
@@ -152,6 +157,16 @@ def ship_arrived(orders_file, cfg, *, qoo10_client=None, shopee_client=None, buy
                         pdf = shopee_client.shipping_label(shop, k[1], tn)
                         label_dir.mkdir(parents=True, exist_ok=True)
                         (label_dir / f"쇼피_{k[1]}.pdf").write_bytes(pdf)
+                    elif r["마켓"] == "아마존":
+                        tn = str(r.get("송장번호") or "").strip()
+                        if not tn:
+                            raise RuntimeError("송장번호 필요(우체국 등 국제 발송 후 번호를 표에 넣기)")
+                        ac = cfg["amazon"]
+                        items = [{"orderItemId": str(x.get("마켓 품목번호")), "quantity": int(x.get("수량") or 1)}
+                                 for x in group]
+                        amazon_client.confirm_shipment(k[1], items, ac.get("carrier_code", "Other"),
+                                                       ac.get("carrier_name", ""), tn,
+                                                       ac.get("shipping_method", "Standard"))
                     else:
                         tn = str(r.get("송장번호") or "").strip()
                         if not tn:
@@ -182,9 +197,11 @@ def ship_arrived(orders_file, cfg, *, qoo10_client=None, shopee_client=None, buy
 
 
 def load_sample_orders(path) -> list[dict]:
-    """시험용 주문 JSON: {"qoo10": [...GetShippingInfo 행...], "shopee": {"SG": [...order_detail...]}}"""
+    """시험용 주문 JSON: {"qoo10": [...], "shopee": {"SG": [...]}, "amazon": [{...주문, "OrderItems": [...]}]}"""
     data = json.loads(Path(path).read_text(encoding="utf-8"))
     rows = [om.from_qoo10(r) for r in data.get("qoo10", [])]
+    for o in data.get("amazon", []):
+        rows += om.from_amazon(o, o.get("OrderItems", []))
     for region, lst in (data.get("shopee") or {}).items():
         for o in lst:
             rows += om.from_shopee(o, region)
