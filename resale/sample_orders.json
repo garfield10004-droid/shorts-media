@@ -1,0 +1,50 @@
+{
+  "qoo10": [
+    {
+      "OrderNo": "Q1001",
+      "OrderDate": "2026-12-15 10:20",
+      "EstShippingDate": "2026-12-18",
+      "SellerItemCode": "K001",
+      "ItemTitle": "【韓国直送】サンプル商品",
+      "OrderQty": 1,
+      "OrderPrice": 4980
+    }
+  ],
+  "shopee": {
+    "SG": [
+      {
+        "order_sn": "2612150001",
+        "currency": "SGD",
+        "create_time": 1765800000,
+        "ship_by_date": 1766059200,
+        "item_list": [
+          {
+            "item_name": "Sample item",
+            "model_sku": "K001",
+            "model_quantity_purchased": 2,
+            "model_discounted_price": 36.9
+          }
+        ]
+      }
+    ]
+  },
+  "amazon": [
+    {
+      "AmazonOrderId": "111-0000001-0000001",
+      "PurchaseDate": "2026-12-15T01:00:00Z",
+      "LatestShipDate": "2026-12-18T00:00:00Z",
+      "OrderItems": [
+        {
+          "OrderItemId": "10000000000001",
+          "SellerSKU": "K001",
+          "Title": "Sample item",
+          "QuantityOrdered": 1,
+          "ItemPrice": {
+            "Amount": "33.90",
+            "CurrencyCode": "USD"
+          }
+        }
+      ]
+    }
+  ]
+}
