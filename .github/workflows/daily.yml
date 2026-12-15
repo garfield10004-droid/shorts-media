@@ -54,7 +54,11 @@ jobs:
         run: |
           SLOT="${{ github.event.inputs.slot }}"
           if [ -z "$SLOT" ]; then
-            case "$(date -u +%H)" in 03|04) SLOT=1;; 09|10) SLOT=2;; *) SLOT=3;; esac
+            # 예약 실행은 실제 시작 시각이 아니라 어느 예약인지로 슬롯을 정한다(GitHub 지연으로 1~2시간 늦게 시작해도 슬롯1 유지)
+            case "${{ github.event.schedule }}" in
+              "30 4 * * *") SLOT=1;; "0 9 * * *") SLOT=2;; "0 12 * * *") SLOT=3;;
+              *) case "$(date -u +%H)" in 03|04|05|06|07) SLOT=1;; 09|10) SLOT=2;; *) SLOT=3;; esac;;
+            esac
           fi
           EXTRA=""
           if [ "${{ github.event.inputs.no_upload }}" = "true" ]; then EXTRA="--no-upload"; fi

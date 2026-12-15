@@ -33,7 +33,7 @@ else:
     if a.style == "comic" and not a.slot:
         a.slot = 1  # 웹툰 모드는 형식 틀 기반 대본만 지원
     s = None
-    if a.slot == 1 and a.style == "comic":  # 아침 루틴이 미리 써 둔 대본이 있으면 API 대신 사용
+    if a.style == "comic":  # 아침 루틴이 미리 써 둔 대본이 있으면 슬롯과 관계없이 API 대신 사용
         from pipeline import ready
         s = ready.take("daily")
         if s:
