@@ -1,6 +1,6 @@
 {
- "checked_at": "2026-12-14T22:47:32+00:00",
- "checked_kst": "2026-12-15 07:47",
+ "checked_at": "2026-12-15T22:47:11+00:00",
+ "checked_kst": "2026-12-16 07:47",
  "alert": false,
  "alert_reason": [],
  "problems": [
@@ -8,13 +8,13 @@
    "name": "INSTAGRAM",
    "msg": "INSTAGRAM: ❌ 토큰은 유효하지만 연결된 인스타 프로페셔널 계정을 찾지 못했습니다 (페이스북 방식, 보이는 페이지 0개, 권한=ads_management,ads_read,instagram_basic,instagram_manage_comments,instagram_content_publish,instagram_manage_messages,public_profile)",
    "first_seen": "2026-12-14",
-   "days": 1
+   "days": 2
   },
   {
    "name": "CLAUDE",
    "msg": "CLAUDE: ❌ 크레딧 부족 (콘솔 Plans & Billing 에서 충전해야 자동 제작이 다시 돌아감)",
    "first_seen": "2026-12-14",
-   "days": 1
+   "days": 2
   }
  ],
  "resolved_today": [],
