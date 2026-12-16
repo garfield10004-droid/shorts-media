@@ -196,5 +196,27 @@
    "YouTube"
   ],
   "youtube_id": "3KQmpmQz4cQ"
+ },
+ {
+  "stamp": "2026-12-16_0747",
+  "date": "2026-12-16",
+  "kind": "travel",
+  "title": "셋이 여행 가면 꼭 생기는 방 문제, 이렇게 풀었어요",
+  "hook": "셋이 여행 가면 방 문제, 진짜 골치죠?",
+  "hook_score": 52.2,
+  "verdict": "OK",
+  "flags": [],
+  "checks": {
+   "LENGTH": 100.0,
+   "SPECIFICITY": 15.0,
+   "STAKES": 100.0,
+   "FRONTLOAD": 70.0,
+   "ADDRESS": 100.0
+  },
+  "scenes": 7,
+  "platforms": [
+   "YouTube"
+  ],
+  "youtube_id": "2s9VQMijJ5U"
  }
 ]
