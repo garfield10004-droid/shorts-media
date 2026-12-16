@@ -174,5 +174,27 @@
    "YouTube"
   ],
   "youtube_id": "eu7PK5n9J5c"
+ },
+ {
+  "stamp": "2026-12-16_0509",
+  "date": "2026-12-16",
+  "kind": "life",
+  "title": "하루에 7번 감전당한 직장인의 겨울 출근길",
+  "hook": "아침에만 7번 감전, 진짜 당신도 그렇죠?",
+  "hook_score": 86.3,
+  "verdict": "STRONG",
+  "flags": [],
+  "checks": {
+   "LENGTH": 94,
+   "SPECIFICITY": 75,
+   "STAKES": 100.0,
+   "FRONTLOAD": 100.0,
+   "ADDRESS": 100.0
+  },
+  "scenes": 8,
+  "platforms": [
+   "YouTube"
+  ],
+  "youtube_id": "3KQmpmQz4cQ"
  }
 ]
