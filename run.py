@@ -35,7 +35,7 @@ else:
     s = None
     if a.style == "comic":  # 아침 루틴이 미리 써 둔 대본이 있으면 슬롯과 관계없이 API 대신 사용
         from pipeline import ready
-        s = ready.take("daily")
+        s = ready.take("daily", date=os.getenv("READY_DATE") or None)
         if s:
             try:  # 다음 루틴이 쓸 인기 영상 데이터는 계속 쌓는다
                 research.collect_daily()
