@@ -218,5 +218,27 @@
    "YouTube"
   ],
   "youtube_id": "2s9VQMijJ5U"
+ },
+ {
+  "stamp": "2026-12-17_0648",
+  "date": "2026-12-17",
+  "kind": "life",
+  "title": "출근 5분 전 배터리 3%, 범인은 따로 있었다",
+  "hook": "출근 5분 전, 폰 배터리가 3%였다.",
+  "hook_score": 50.6,
+  "verdict": "OK",
+  "flags": [],
+  "checks": {
+   "LENGTH": 100.0,
+   "SPECIFICITY": 100.0,
+   "STAKES": 20.0,
+   "FRONTLOAD": 100.0,
+   "ADDRESS": 35.0
+  },
+  "scenes": 8,
+  "platforms": [
+   "YouTube"
+  ],
+  "youtube_id": "rSPw-nPEclI"
  }
 ]
