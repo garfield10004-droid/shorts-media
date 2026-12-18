@@ -1,7 +1,7 @@
 name: travel-shorts
 on:
-  schedule:
-    - cron: "0 7 * * *"   # 16:00 KST 여행 상품 쇼츠 1편
+  # schedule:   # 2026-12-19 예약 끔(지니 요청). 다시 켜려면 이 줄과 cron 줄의 # 삭제
+    # - cron: "0 7 * * *"   # 16:00 KST 여행 상품 쇼츠 1편
   workflow_dispatch:
     inputs:
       no_upload: { description: "true면 업로드 없이 영상만 만들어 보관", required: false }
