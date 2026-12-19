@@ -1,0 +1,30 @@
+name: ask-gemini
+# 제미나이에게 바로 묻기 (손으로 또는 Claude가 실행). 키는 저장소 시크릿 GEMINI_API_KEY.
+# 주의: 공개 저장소라 실행 기록(질문·답)은 누구나 볼 수 있다 → 고객 개인정보·비공개 계획은 넣지 않는다.
+on:
+  workflow_dispatch:
+    inputs:
+      prompt:
+        description: "제미나이에게 물을 내용 (비우면 연결 점검만)"
+        required: false
+        default: ""
+permissions:
+  contents: read
+jobs:
+  ask:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: 제미나이에게 묻기
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          PROMPT: ${{ inputs.prompt }}
+        run: |
+          if [ -z "$PROMPT" ]; then
+            python tools/ask_gemini.py --check
+          else
+            python tools/ask_gemini.py --no-log "$PROMPT"
+          fi
