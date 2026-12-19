@@ -43,7 +43,7 @@ class GeminiError(RuntimeError):
     pass
 
 
-def _request(method: str, url: str, key: str, body: dict | None = None, timeout: int = 120) -> dict:
+def _request(method: str, url: str, key: str, body: dict | None = None, timeout: int = 300) -> dict:
     data = json.dumps(body).encode("utf-8") if body is not None else None
     req = urllib.request.Request(url, data=data, method=method)
     req.add_header("x-goog-api-key", key)
@@ -64,11 +64,11 @@ def call(method: str, url: str, key: str, body: dict | None = None, retries: int
                 sleep(5 * (attempt + 1) * (2 if e.code == 429 else 1))
                 continue
             raise GeminiError(f"HTTP {e.code}: {detail}") from None
-        except urllib.error.URLError as e:
+        except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
             if attempt < retries:
                 sleep(3 * (attempt + 1))
                 continue
-            raise GeminiError(f"연결 실패: {e.reason}") from None
+            raise GeminiError(f"연결 실패: {getattr(e, 'reason', e)}") from None
     raise GeminiError("재시도 횟수 초과")
 
 

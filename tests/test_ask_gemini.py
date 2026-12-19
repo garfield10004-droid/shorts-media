@@ -105,3 +105,25 @@ def test_main_prints_answer_and_logs(monkeypatch, tmp_path, capsys):
     assert "연결 확인" in out.out
     logs = list(tmp_path.glob("*.md"))
     assert len(logs) == 1 and "secret-key" not in logs[0].read_text(encoding="utf-8")
+
+
+def test_call_retries_on_timeout(monkeypatch):
+    n = []
+
+    def fake(method, url, key, body=None, timeout=300):
+        n.append(1)
+        if len(n) == 1:
+            raise TimeoutError("read timed out")
+        return OK
+
+    monkeypatch.setattr(g, "_request", fake)
+    assert g.call("POST", "u", "k", {}, sleep=lambda s: None) == OK
+
+
+def test_call_gives_up_cleanly_on_repeated_timeout(monkeypatch):
+    def fake(*a, **k):
+        raise TimeoutError("read timed out")
+
+    monkeypatch.setattr(g, "_request", fake)
+    with pytest.raises(g.GeminiError, match="연결 실패"):
+        g.call("POST", "u", "k", {}, retries=1, sleep=lambda s: None)
