@@ -22,6 +22,10 @@ from datetime import date, timedelta
 BASE = "https://naverapihub.apigw.ntruss.com"
 SEARCH_TREND = BASE + "/search-trend/v1/search"
 SHOPPING_KEYWORDS = BASE + "/shopping/v1/category/keywords"
+# 옛 developers.naver.com 방식(이미 발급된 키는 여기서 동작할 수 있음)
+OLD_BASE = "https://openapi.naver.com/v1/datalab"
+OLD_URL = {SEARCH_TREND: OLD_BASE + "/search", SHOPPING_KEYWORDS: OLD_BASE + "/shopping/category/keywords"}
+_mode: dict = {}  # 처음 성공한 방식(hub/old)을 기억
 FASHION_GOODS = "50000001"  # 쇼핑 분야: 패션잡화 (구두·가방 등)
 
 
@@ -38,16 +42,36 @@ def _keys() -> tuple[str, str]:
 
 
 def _post(url: str, body: dict, timeout: int = 30) -> dict:
+    """API Hub 먼저, 인증 실패(401/403)면 옛 openapi.naver.com 으로 다시 시도."""
+    order = [_mode["m"]] if "m" in _mode else ["hub", "old"]
+    errs = []
+    for m in order:
+        try:
+            out = _post_once(m, url, body, timeout)
+            _mode["m"] = m
+            return out
+        except DatalabError as e:
+            errs.append(str(e))
+            if not (str(e).startswith("HTTP 401") or str(e).startswith("HTTP 403")):
+                raise
+    raise DatalabError(" / ".join(errs))
+
+
+def mode() -> str:
+    return {"hub": "NAVER API Hub", "old": "openapi.naver.com(옛 개발자센터)"}.get(_mode.get("m", ""), "?")
+
+
+def _post_once(m: str, url: str, body: dict, timeout: int) -> dict:
     cid, sec = _keys()
+    if m == "hub":
+        target, hdr = url, {"X-NCP-APIGW-API-KEY-ID": cid, "X-NCP-APIGW-API-KEY": sec}
+    else:
+        target, hdr = OLD_URL[url], {"X-Naver-Client-Id": cid, "X-Naver-Client-Secret": sec}
     req = urllib.request.Request(
-        url,
+        target,
         data=json.dumps(body, ensure_ascii=False).encode("utf-8"),
         method="POST",
-        headers={
-            "X-NCP-APIGW-API-KEY-ID": cid,
-            "X-NCP-APIGW-API-KEY": sec,
-            "Content-Type": "application/json",
-        },
+        headers={**hdr, "Content-Type": "application/json"},
     )
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
@@ -56,7 +80,7 @@ def _post(url: str, body: dict, timeout: int = 30) -> dict:
         detail = e.read().decode("utf-8", "replace")[:300]
         for k in (cid, sec):  # 혹시 응답에 키가 섞여도 지운다
             detail = detail.replace(k, "***")
-        raise DatalabError(f"HTTP {e.code}: {detail}") from None
+        raise DatalabError(f"HTTP {e.code} ({m}): {detail}") from None
 
 
 def _range(days: int) -> tuple[str, str]:
@@ -101,7 +125,7 @@ def main(argv: list[str]) -> int:
             print("\n".join(summarize(search_trend(["여성구두", "메리제인"]))))
             print("[쇼핑인사이트 키워드, 패션잡화]")
             print("\n".join(summarize(shopping_keywords(["여성구두", "메리제인"]))))
-            print("OK: 데이터랩 연결 정상")
+            print(f"OK: 데이터랩 연결 정상 ({mode()})")
         elif cmd == "trend":
             print("\n".join(summarize(search_trend(argv[1:] or ["여성구두"]))))
         else:
