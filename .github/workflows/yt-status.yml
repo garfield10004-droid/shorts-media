@@ -1,0 +1,37 @@
+name: yt-status
+# 읽기 전용: 영상 id들의 공개 상태와 예약 공개 시간(publishAt)을 로그에 적는다.
+on:
+  workflow_dispatch:
+    inputs:
+      ids: { description: "유튜브 영상 id (쉼표로 구분)", required: true }
+permissions:
+  contents: read
+jobs:
+  status:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install requests
+      - name: 공개 상태 확인
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          IDS: ${{ github.event.inputs.ids }}
+        run: |
+          python - <<'PY'
+          import os, requests
+          tok = requests.post("https://oauth2.googleapis.com/token", data={
+              "client_id": os.environ["YT_CLIENT_ID"].strip(), "client_secret": os.environ["YT_CLIENT_SECRET"].strip(),
+              "refresh_token": os.environ["YT_REFRESH_TOKEN"].strip(), "grant_type": "refresh_token"}).json()["access_token"]
+          r = requests.get("https://www.googleapis.com/youtube/v3/videos",
+              params={"part": "status,snippet", "id": os.environ["IDS"].replace(" ", "")},
+              headers={"Authorization": f"Bearer {tok}"}).json()
+          if "error" in r: print("오류:", r["error"].get("message"))
+          for v in r.get("items", []):
+              s = v["status"]
+              print(v["id"], "|", s.get("privacyStatus"), "| publishAt:", s.get("publishAt"), "| upload:", s.get("uploadStatus"), "|", v["snippet"]["channelTitle"], "|", v["snippet"]["title"])
+          print("찾은 영상 수:", len(r.get("items", [])))
+          PY
