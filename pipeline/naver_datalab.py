@@ -8,7 +8,7 @@
 
 사용:
   python -m pipeline.naver_datalab check            # 연결 점검(검색어 트렌드 + 쇼핑 키워드 각 1회)
-  python -m pipeline.naver_datalab trend 구두 운동화  # 최근 3개월 주간 검색어 트렌드
+  python -m pipeline.naver_datalab trend 구두 운동화  # 최근 3개월 주간 검색어·쇼핑 트렌드
 """
 from __future__ import annotations
 
@@ -127,7 +127,11 @@ def main(argv: list[str]) -> int:
             print("\n".join(summarize(shopping_keywords(["여성구두", "메리제인"]))))
             print(f"OK: 데이터랩 연결 정상 ({mode()})")
         elif cmd == "trend":
-            print("\n".join(summarize(search_trend(argv[1:] or ["여성구두"]))))
+            kws = argv[1:] or ["여성구두"]
+            print("[검색어 트렌드]")
+            print("\n".join(summarize(search_trend(kws))))
+            print("[쇼핑인사이트 키워드, 패션잡화]")
+            print("\n".join(summarize(shopping_keywords(kws))))
         else:
             print(__doc__)
             return 2
