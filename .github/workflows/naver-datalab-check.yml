@@ -1,0 +1,31 @@
+name: naver-datalab-check
+# 네이버 데이터랩(NAVER API Hub) 연결 점검. 손 실행 전용. 키는 시크릿 NAVER_CLIENT_ID / NAVER_CLIENT_SECRET.
+# 공개 저장소라 로그는 공개 → 키는 출력하지 않고 상대값 요약만 찍는다.
+on:
+  workflow_dispatch:
+    inputs:
+      keywords:
+        description: "검색어 트렌드를 볼 키워드(띄어쓰기로 구분, 비우면 연결 점검)"
+        required: false
+        default: ""
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: 데이터랩 호출
+        env:
+          NAVER_CLIENT_ID: ${{ secrets.NAVER_CLIENT_ID }}
+          NAVER_CLIENT_SECRET: ${{ secrets.NAVER_CLIENT_SECRET }}
+          KEYWORDS: ${{ inputs.keywords }}
+        run: |
+          if [ -z "$KEYWORDS" ]; then
+            python -m pipeline.naver_datalab check
+          else
+            python -m pipeline.naver_datalab trend $KEYWORDS
+          fi
