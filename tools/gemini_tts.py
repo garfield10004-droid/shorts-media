@@ -57,6 +57,15 @@ def main(argv: list[str]) -> int:
     key = os.environ.get("GEMINI_API_KEY", "")
     if not key:
         print("GEMINI_API_KEY 없음"); return 1
+    if job.get("voices"):                      # 음성 비교용: 같은 문장을 여러 음성으로
+        model = job.get("model", MODELS[0]); bad = 0
+        for v in job["voices"]:
+            try:
+                save(speak(key, model, v, "\n".join(job["lines"])), out / f"{v}.wav"); print("완료:", v)
+            except Exception as e:  # noqa: BLE001
+                bad += 1; print("실패:", v, str(e)[:300])
+            time.sleep(21)
+        return 1 if bad == len(job["voices"]) else 0
     voice = job.get("voice", "Nika")
     style = job.get("style", "")
     text = (style + "\n\n" if style else "") + "\n<long pause>\n".join(job["lines"])

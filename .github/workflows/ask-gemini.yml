@@ -33,7 +33,7 @@ jobs:
             python tools/ask_gemini.py --no-log "$PROMPT"
           fi
       - name: 음성 파일 올리기
-        if: startsWith(inputs.prompt, 'TTS ')
+        if: always() && startsWith(inputs.prompt, 'TTS ')
         uses: actions/upload-artifact@v4
         with:
           name: tts
