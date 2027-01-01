@@ -1,0 +1,24 @@
+name: yt-public-check
+# 예약 업로드한 쇼츠가 공개됐는지 확인 (두의 '업로드확인' 루틴이 id 를 넣어 손 실행 → 로그 마지막 RESULT 줄을 읽음).
+# 영상 id 는 공개 정보라 공개 저장소 로그에 나와도 괜찮다. 다른 정보는 넣지 않는다.
+on:
+  workflow_dispatch:
+    inputs:
+      ids:
+        description: "영상 id 또는 주소 (쉼표로 여러 개)"
+        required: true
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: 공개 확인
+        env:
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+          IDS: ${{ inputs.ids }}
+        run: python tools/yt_public_check.py "$IDS"
