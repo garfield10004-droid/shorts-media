@@ -25,6 +25,17 @@ jobs:
         run: |
           if [ -z "$PROMPT" ]; then
             python tools/ask_gemini.py --check
+          elif [ "${PROMPT#TTS }" != "$PROMPT" ]; then
+            # 쇼츠 내레이션 음성: "TTS {json}" -> 산출물 tts (all.wav)
+            printf '%s' "${PROMPT#TTS }" > tts_job.json
+            python tools/gemini_tts.py tts_job.json tts_out
           else
             python tools/ask_gemini.py --no-log "$PROMPT"
           fi
+      - name: 음성 파일 올리기
+        if: startsWith(inputs.prompt, 'TTS ')
+        uses: actions/upload-artifact@v4
+        with:
+          name: tts
+          path: tts_out/
+          retention-days: 3
