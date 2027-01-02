@@ -1,6 +1,7 @@
 name: gemini-tts
 # 쇼츠 내레이션(Nika) 녹음. 키는 저장소 시크릿 GEMINI_API_KEY (PC에 키가 없어도 됨).
-# 결과 wav 는 실행 산출물 'tts' 로 남는다 (3일 보관). 받기: 코 PC에서  gh run download <실행번호> -n tts -D <폴더>
+# 결과 wav 는 tts-out 브랜치(이 용도 전용)의 tts/<작업이름>/ 에 커밋되고, 실행 산출물 'tts' 로도 남는다(3일).
+# 받기: git fetch origin tts-out && git checkout origin/tts-out -- tts/<작업이름>   (코 PC·승인 없이 바로)
 # 실행 기록엔 '완료/실패'와 음성 ID 만 찍힌다(소리·키는 안 찍힘).
 on:
   workflow_dispatch:
@@ -9,7 +10,7 @@ on:
         description: "작업 파일 (예: tools/tts_jobs/0102-P3.json)"
         required: true
 permissions:
-  contents: read
+  contents: write
 jobs:
   tts:
     runs-on: ubuntu-latest
@@ -23,6 +24,15 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           JOB: ${{ inputs.job }}
         run: python tools/gemini_tts.py "$JOB" tts_out
+      - name: tts-out 브랜치에 커밋
+        env:
+          JOB: ${{ inputs.job }}
+        run: |
+          name=$(basename "$JOB" .json)
+          git config user.name "shorts-bot"; git config user.email "shorts-bot@users.noreply.github.com"
+          if git fetch -q origin tts-out; then git checkout -q -B tts-out origin/tts-out; else git checkout -q --orphan tts-out; git rm -rq --cached . ; fi
+          mkdir -p "tts/$name" && cp tts_out/*.wav tts_out/*.txt "tts/$name/" 2>/dev/null || true
+          git add "tts/$name" && git commit -q -m "tts $name (run ${{ github.run_id }})" && git push -q origin tts-out
       - name: 결과 올리기
         if: always()
         uses: actions/upload-artifact@v4
